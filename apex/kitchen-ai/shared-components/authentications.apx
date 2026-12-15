@@ -1,0 +1,16 @@
+authentication kitchen-ai-login (
+    name: Kitchen AI Login
+    type: custom
+    settings {
+        authFunctionName: ka_auth.authenticate
+    }
+    loginProcessing {
+        postAuthenticationProcedureName: ka_auth.post_auth
+    }
+    sessionNotValid {
+        redirectTo: loginPage
+    }
+    postLogout {
+        redirectTo: homePage
+    }
+)

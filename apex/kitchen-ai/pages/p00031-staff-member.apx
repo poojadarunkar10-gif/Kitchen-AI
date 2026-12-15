@@ -1,0 +1,530 @@
+page 31 (
+    name: Staff member
+    alias: STAFF-MEMBER
+    title: Staff member
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @/modal-dialog
+        templateOptions: #DEFAULT#
+    }
+    dialog {
+        width: 560
+        chained: false
+    }
+    navigation {
+        cursorFocus: firstItemOnPage
+    }
+    security {
+        authorizationScheme: @kitchen-owner
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region frm (
+        name: Staff member
+        type: form
+        source {
+            type: tableView
+            tableName: KA_V_USERS
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+
+    region buttons (
+        name: Buttons
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: dialogFooter
+        }
+        appearance {
+            template: @/buttons-container
+        }
+    )
+
+    pageItem P31_USER_ID (
+        type: hidden
+        layout {
+            sequence: 1
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: USER_ID
+            dataType: number
+            primaryKey: true
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P31_NAME (
+        type: textField
+        label {
+            label: Full name
+        }
+        layout {
+            sequence: 10
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: NAME
+            dataType: varchar2
+        }
+        validation {
+            valueRequired: true
+            maxLength: 120
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P31_LOGIN (
+        type: textField
+        label {
+            label: Email (used to sign in)
+        }
+        layout {
+            sequence: 20
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: LOGIN
+            dataType: varchar2
+        }
+        validation {
+            valueRequired: true
+            maxLength: 200
+        }
+        settings {
+            subtype: email
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P31_MOBILE (
+        type: textField
+        label {
+            label: Mobile
+        }
+        layout {
+            sequence: 30
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: MOBILE
+            dataType: varchar2
+        }
+        validation {
+            maxLength: 15
+        }
+        settings {
+            subtype: phone
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P31_ROLE (
+        type: radioGroup
+        label {
+            label: Role
+        }
+        layout {
+            sequence: 40
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: ROLE
+            dataType: varchar2
+        }
+        validation {
+            valueRequired: true
+        }
+        lov {
+            type: sharedComponent
+            lov: @staff-roles
+            displayNullValue: false
+        }
+        appearance {
+            template: @/optional-above
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--radioButtonGroup
+            ]
+        }
+        default {
+            type: static
+            staticValue: STAFF
+        }
+    )
+
+    pageItem P31_ACTIVE (
+        type: switch
+        label {
+            label: Can sign in
+        }
+        layout {
+            sequence: 50
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: ACTIVE
+            dataType: varchar2
+        }
+        default {
+            type: static
+            staticValue: Y
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P31_NEW_PASSWORD (
+        type: password
+        label {
+            label: Temporary password
+        }
+        layout {
+            sequence: 60
+            region: @frm
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+            valuePlaceholder: Leave blank to keep the current password
+        }
+        help {
+            inlineHelpText: Share it privately. They must change it at first sign-in. Min 8 characters with a letter and a number.
+        }
+        settings {
+            submitWhenEnterPressed: false
+        }
+    )
+
+    button cancel (
+        buttonName: CANCEL
+        label: Cancel
+        layout {
+            sequence: 10
+            region: @buttons
+            slot: close
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: false
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    button delete (
+        buttonName: DELETE
+        label: Delete
+        layout {
+            sequence: 20
+            region: @buttons
+            slot: delete
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: false
+            templateOptions: [
+                #DEFAULT#
+                t-Button--danger
+                t-Button--simple
+            ]
+        }
+        behavior {
+            action: submitPage
+            executeValidations: false
+            databaseAction: delete
+            requiresConfirmation: true
+        }
+        confirmation {
+            message: Delete this staff member?
+            style: danger
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P31_USER_ID
+        }
+    )
+
+    button save (
+        buttonName: SAVE
+        label: Save
+        layout {
+            sequence: 30
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+        }
+        behavior {
+            action: submitPage
+            databaseAction: update
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P31_USER_ID
+        }
+    )
+
+    button create (
+        buttonName: CREATE
+        label: Add staff member
+        layout {
+            sequence: 40
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+        }
+        behavior {
+            action: submitPage
+            databaseAction: insert
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P31_USER_ID
+        }
+    )
+
+    dynamicAction cancel-dialog (
+        name: Cancel Dialog
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @cancel
+        }
+
+        action cancel (
+            action: cancelDialog
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+
+    validation login-format (
+        name: Email format
+        execution {
+            sequence: 10
+        }
+        validation {
+            type: expression
+            plsqlExpression: regexp_like(trim(:P31_LOGIN), '^[^@[:space:]]+@[^@[:space:]]+\.[A-Za-z]{2,}$')
+        }
+        error {
+            errorMessage: Enter a valid email address.
+            associatedItem: @P31_LOGIN
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,SAVE
+        }
+    )
+
+    validation login-unique (
+        name: Email not used
+        execution {
+            sequence: 20
+        }
+        validation {
+            type: noRowsReturned
+            sqlQuery: select 1 from ka_users where login = lower(trim(:P31_LOGIN)) and user_id <> nvl(to_number(:P31_USER_ID), -1)
+        }
+        error {
+            errorMessage: This email already has a Kitchen AI login.
+            associatedItem: @P31_LOGIN
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,SAVE
+        }
+    )
+
+    validation password-new (
+        name: Password for new staff
+        execution {
+            sequence: 30
+        }
+        validation {
+            type: itemIsNotNull
+            item: P31_NEW_PASSWORD
+        }
+        error {
+            errorMessage: Set a temporary password for the new staff member.
+            associatedItem: @P31_NEW_PASSWORD
+        }
+        serverSideCondition {
+            type: request=Value
+            value: CREATE
+        }
+    )
+
+    validation password-strength (
+        name: Password strength
+        execution {
+            sequence: 35
+        }
+        validation {
+            type: expression
+            plsqlExpression: :P31_NEW_PASSWORD is null or (length(:P31_NEW_PASSWORD) >= 8 and regexp_like(:P31_NEW_PASSWORD, '[0-9]') and regexp_like(:P31_NEW_PASSWORD, '[A-Za-z]'))
+        }
+        error {
+            errorMessage: Password must be at least 8 characters with letters and numbers.
+            associatedItem: @P31_NEW_PASSWORD
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,SAVE
+        }
+    )
+
+    validation not-self (
+        name: Owner keeps own access
+        execution {
+            sequence: 40
+        }
+        validation {
+            type: expression
+            plsqlExpression: nvl(to_number(:P31_USER_ID), -1) <> to_number(:G_USER_ID) or (:REQUEST = 'SAVE' and :P31_ACTIVE = 'Y' and :P31_ROLE = 'OWNER')
+        }
+        error {
+            errorMessage: You cannot remove, deactivate or downgrade your own login.
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: SAVE,DELETE
+        }
+    )
+
+    validation one-owner (
+        name: At least one active owner
+        execution {
+            sequence: 50
+        }
+        validation {
+            type: expression
+            plsqlExpression: (:P31_ROLE = 'OWNER' and :P31_ACTIVE = 'Y' and :REQUEST <> 'DELETE') or exists (select 1 from ka_v_users where role = 'OWNER' and active = 'Y' and user_id <> nvl(to_number(:P31_USER_ID), -1))
+        }
+        error {
+            errorMessage: Your kitchen needs at least one active owner.
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: SAVE,DELETE
+        }
+    )
+
+    process init-form (
+        name: Initialize form
+        type: formInitialization
+        identification {
+            formRegion: @frm
+        }
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+    )
+
+    process tidy (
+        name: Tidy login
+        type: executeCode
+        source {
+            plsqlCode: :P31_LOGIN := lower(trim(:P31_LOGIN));
+        }
+        execution {
+            sequence: 5
+            point: processing
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,SAVE
+        }
+    )
+
+    process process-form (
+        name: Process form
+        type: formAutoRowProcessing
+        identification {
+            formRegion: @frm
+        }
+        execution {
+            sequence: 10
+            point: processing
+        }
+        successMessage {
+            successMessage: Staff member saved.
+        }
+    )
+
+    process set-password (
+        name: Set temporary password
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                ka_auth.set_password(p_login => :P31_LOGIN, p_password => :P31_NEW_PASSWORD, p_must_change => 'Y');
+                insert into ka_audit_log (kitchen_id, user_name, on_date, entity, entity_id, action, details)
+                values (:G_KITCHEN_ID, :APP_USER, ka_ctx.now, 'USER', :P31_LOGIN, 'RESET_PASSWORD', 'Temporary password set by owner');
+                ```
+        }
+        execution {
+            sequence: 20
+            point: processing
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P31_NEW_PASSWORD
+        }
+    )
+
+    process close-dialog (
+        name: Close Dialog
+        type: closeDialog
+        execution {
+            sequence: 50
+            point: processing
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,SAVE,DELETE
+        }
+    )
+)

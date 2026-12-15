@@ -1,0 +1,446 @@
+page 1 (
+    name: Today
+    alias: HOME
+    title: Today
+    appearance {
+        pageTemplate: @/standard
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+    }
+    javaScript {
+        executeWhenPageLoads: kitchenAI.actInit('lowrate', 'ACT');
+    }
+    security {
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region hello (
+        name: Greeting
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody: return ka_ui.greeting;
+        }
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+
+    region kpis (
+        name: Today in numbers
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody: return ka_ui.day_kpis(ka_ctx.today);
+        }
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+        security {
+            authorizationScheme: @kitchen-user
+        }
+    )
+
+    region lowrate (
+        name: Low ratings to handle
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody: return ka_engage.low_ratings;
+        }
+        layout {
+            sequence: 25
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            icon: fa-exclamation-triangle
+            cssClasses: ka-lowrate
+        }
+        advanced {
+            htmlDomId: lowrate
+        }
+        serverSideCondition {
+            type: expression
+            language: plsql
+            plsqlExpression: :G_KITCHEN_ID is not null and ka_engage.low_rating_count > 0
+        }
+    )
+
+    region parties (
+        name: Upcoming party orders
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody: return ka_party.upcoming_html(7);
+        }
+        layout {
+            sequence: 26
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            icon: fa-birthday-cake
+        }
+        serverSideCondition {
+            type: expression
+            language: plsql
+            plsqlExpression: :G_KITCHEN_ID is not null and dbms_lob.getlength(ka_party.upcoming_html(7)) > 0
+        }
+    )
+
+    region setup (
+        name: Go-live checklist
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody: return ka_ui.setup_checklist;
+        }
+        layout {
+            sequence: 30
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+        security {
+            authorizationScheme: @kitchen-user
+        }
+    )
+
+    region slots (
+        name: Today's slots
+        type: cards
+        source {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                with agg as (
+                    select m.slot_id,
+                           count(*)                         as items,
+                           sum(m.max_qty)                   as planned,
+                           sum(m.sold_qty)                  as sold,
+                           sum(case when m.live_status = 'OPEN' then m.remaining_qty else 0 end) as open_left
+                    from ka_v_daily_menu_live m
+                    where m.menu_date = ka_ctx.today
+                    group by m.slot_id
+                ), slot as (
+                    select s.slot_id, s.name, s.icon, s.sort_order, s.delivery_from, s.delivery_to, s.cutoff_time,
+                           ka_ctx.today + (to_number(substr(s.cutoff_time, 1, 2)) * 60
+                                         + to_number(substr(s.cutoff_time, 4, 2))) / 1440 as closes_at
+                    from ka_v_slots s
+                    where s.active = 'Y'
+                )
+                select s.slot_id,
+                       s.name,
+                       'fa ' || s.icon as icon,
+                       s.sort_order,
+                       to_char(ka_ctx.today, 'DD-MON-YYYY') as menu_date,
+                       'Delivery ' || ltrim(to_char(to_date(s.delivery_from, 'HH24:MI'), 'HH:MI AM'), '0')
+                           || ' - ' || ltrim(to_char(to_date(s.delivery_to, 'HH24:MI'), 'HH:MI AM'), '0') as delivery_window,
+                       nvl(a.items, 0)   as items,
+                       nvl(a.planned, 0) as planned,
+                       nvl(a.sold, 0)    as sold,
+                       ka_ui.pct(a.sold, a.planned) as pct,
+                       case when a.items is null then 'empty'
+                            when s.closes_at <= ka_ctx.now then 'closed'
+                            when a.open_left = 0 then 'sold_out'
+                            else 'open' end as status_code,
+                       case when a.items is null then 'Not planned'
+                            when s.closes_at <= ka_ctx.now then 'Closed'
+                            when a.open_left = 0 then 'Sold out'
+                            else 'Open till ' || ltrim(to_char(s.closes_at, 'HH:MI AM'), '0') end as status_label
+                from slot s
+                left join agg a
+                    on a.slot_id = s.slot_id
+                ```
+        }
+        orderBy {
+            type: staticValue
+            orderByClause: sort_order
+        }
+        layout {
+            sequence: 40
+            slot: body
+        }
+        appearance {
+            template: @/standard
+        }
+        componentAppearance {
+            layout: grid
+            gridColumns: 3
+        }
+        card {
+            primaryKeyColumn1: SLOT_ID
+        }
+        title {
+            advancedFormatting: false
+            column: NAME
+        }
+        subtitle {
+            advancedFormatting: false
+            column: DELIVERY_WINDOW
+        }
+        body {
+            advancedFormatting: true
+            htmlExpression:
+                ```html
+                <div class="ka-meta">
+                  <div class="ka-meta__row"><span><b>&SOLD.</b> of &PLANNED. portions sold</span><span>&ITEMS. dishes</span></div>
+                  <div class="ka-progress"><span style="width:&PCT.%"></span></div>
+                </div>
+                ```
+        }
+        iconAndBadge {
+            iconSource: iconClassColumn
+            iconColumn: ICON
+            iconPosition: start
+            badgeColumn: STATUS_LABEL
+            badgeCssClasses: ka-status ka-status--&STATUS_CODE.
+        }
+        messages {
+            whenNoDataFound: Add your meal slots in Kitchen Setup to see today's plan here.
+            noDataFoundIcon: fa-clock-o
+        }
+        security {
+            authorizationScheme: @kitchen-user
+        }
+
+        action open-slot (
+            type: fullCard
+            layout {
+                sequence: 10
+            }
+            behavior {
+                type: redirectThisApp
+                target: {
+                    page: 20
+                    items: {
+                        P20_MENU_DATE: &MENU_DATE.
+                        P20_SLOT_ID: &SLOT_ID.
+                    }
+                    clearCache: 20
+                }
+            }
+        )
+    )
+
+    button order-board (
+        buttonName: ORDER_BOARD
+        label: Order board
+        layout {
+            sequence: 5
+            region: @slots
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            hot: true
+            icon: fa-columns
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 50
+                clearCache: 50
+            }
+        }
+        security {
+            authorizationScheme: @kitchen-user
+        }
+    )
+
+    button new-order (
+        buttonName: NEW_ORDER
+        label: New order
+        layout {
+            sequence: 7
+            region: @slots
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            icon: fa-cart-plus
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 51
+                clearCache: 51
+            }
+        }
+        security {
+            authorizationScheme: @kitchen-user
+        }
+    )
+
+    button plan-tomorrow (
+        buttonName: PLAN_TOMORROW
+        label: Plan tomorrow
+        layout {
+            sequence: 10
+            region: @slots
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            hot: false
+            icon: fa-calendar-check-o
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 20
+                items: {
+                    P20_MENU_DATE: &P1_TOMORROW.
+                }
+                clearCache: 20
+            }
+        }
+        security {
+            authorizationScheme: @kitchen-user
+        }
+    )
+
+    button share-menu (
+        buttonName: SHARE_MENU
+        label: Share menu
+        layout {
+            sequence: 20
+            region: @slots
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            icon: fa-share-alt
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 22
+                clearCache: 22
+            }
+        }
+        security {
+            authorizationScheme: @kitchen-user
+        }
+    )
+
+    pageItem P1_TOMORROW (
+        type: hidden
+        layout {
+            sequence: 10
+            region: @slots
+            slot: regionBody
+        }
+        source {
+            type: expression
+            plsqlExpression: to_char(ka_ctx.today + 1, 'DD-MON-YYYY')
+            used: always
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    process act (
+        name: ACT
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                declare
+                    l_act varchar2(30)  := apex_application.g_x01;
+                    l_id  number        := to_number(apex_application.g_x02);
+                    l_msg varchar2(200);
+
+                begin
+                    if l_act = 'ACK' then
+                        ka_engage.ack_feedback(l_id);
+                        l_msg := 'Marked as handled.';
+                    end if;
+                    apex_json.open_object;
+                    apex_json.write('message', l_msg);
+                    apex_json.close_object;
+                exception
+                    when others then
+                        rollback;
+                        apex_json.open_object;
+                        apex_json.write('error', case when sqlcode between -20999 and -20000
+                                                      then regexp_replace(sqlerrm, '^ORA-20[0-9]{3}: ')
+                                                      else 'Something went wrong. Please refresh and try again.' end);
+                        apex_json.close_object;
+                end;
+                ```
+        }
+        execution {
+            sequence: 10
+            point: ajaxCallback
+        }
+    )
+
+    process refresh-status (
+        name: Refresh kitchen status
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                if :G_KITCHEN_ID is not null then
+                    apex_util.set_session_state('G_KITCHEN_STATUS', ka_saas.kitchen_status);
+                end if;
+                ```
+        }
+        execution {
+            sequence: 5
+            point: beforeHeader
+        }
+    )
+
+    branch to-admin (
+        name: Platform admin home
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+        behavior {
+            type: pageOrUrl
+            target: {
+                page: 200
+            }
+        }
+        serverSideCondition {
+            type: expression
+            language: plsql
+            plsqlExpression: :G_ROLE = 'SUPER_ADMIN'
+        }
+    )
+
+    branch to-subscription (
+        name: Suspended kitchen
+        execution {
+            sequence: 20
+            point: beforeHeader
+        }
+        behavior {
+            type: pageOrUrl
+            target: {
+                page: 90
+            }
+        }
+        serverSideCondition {
+            type: expression
+            language: plsql
+            plsqlExpression: :G_KITCHEN_STATUS = 'SUSPENDED'
+        }
+    )
+)

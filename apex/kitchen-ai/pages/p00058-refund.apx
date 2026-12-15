@@ -1,0 +1,174 @@
+page 58 (
+    name: Refund
+    alias: REFUND
+    title: Refund
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @/modal-dialog
+        templateOptions: #DEFAULT#
+    }
+    dialog {
+        width: 480
+        chained: false
+    }
+    navigation {
+        cursorFocus: firstItemOnPage
+    }
+    security {
+        authorizationScheme: @kitchen-owner
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region info (
+        name: Refund
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody:
+                ```plsql
+                for r in (select r.amount, r.reason, o.display_no, o.customer_name, o.wa_phone, p.pay_mode, p.utr
+                            from ka_v_refunds r
+                            join ka_v_order_list o on o.order_id = r.order_id
+                            left join ka_v_payments p on p.payment_id = r.payment_id
+                           where r.refund_id = to_number(:P58_REFUND_ID)) loop
+                    return '<div class="ka-order"><span class="ka-order__eyebrow">' || apex_escape.html(r.display_no) || '</span>'
+                        || '<h2 class="ka-order__no">' || unistr('\20B9') || to_char(r.amount, 'fm99G99G990D00') || '</h2>'
+                        || '<p class="ka-muted">Refund to ' || apex_escape.html(nvl(r.customer_name, 'customer') || ' (+91 ' || r.wa_phone || ')')
+                        || case when r.pay_mode = 'UPI' and r.utr is not null then ' - paid by UPI, UTR ' || apex_escape.html(r.utr) end
+                        || '.<br>Reason: ' || apex_escape.html(r.reason) || '</p></div>';
+                end loop;
+                return '<p>Refund not found.</p>';
+                ```
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+
+    region buttons (
+        name: Buttons
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: dialogFooter
+        }
+        appearance {
+            template: @/buttons-container
+        }
+    )
+
+    pageItem P58_REFUND_ID (
+        type: hidden
+        layout {
+            sequence: 1
+            region: @info
+            slot: regionBody
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P58_REFERENCE (
+        type: textField
+        label {
+            label: Refund reference (UTR or note)
+        }
+        layout {
+            sequence: 10
+            region: @info
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+            valuePlaceholder: e.g. UPI ref 4123...
+        }
+        validation {
+            valueRequired: true
+            maxLength: 60
+        }
+    )
+
+    button cancel (
+        buttonName: CANCEL
+        label: Cancel
+        layout {
+            sequence: 10
+            region: @buttons
+            slot: close
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: false
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    button done (
+        buttonName: DONE
+        label: Mark refunded
+        layout {
+            sequence: 20
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+        }
+        behavior {
+            action: submitPage
+        }
+    )
+
+    dynamicAction cancel-dialog (
+        name: Cancel Dialog
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @cancel
+        }
+
+        action cancel (
+            action: cancelDialog
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+
+    process done (
+        name: Complete refund
+        type: executeCode
+        source {
+            plsqlCode: ka_order.complete_refund(to_number(:P58_REFUND_ID), :P58_REFERENCE);
+        }
+        execution {
+            sequence: 10
+            point: processing
+        }
+        successMessage {
+            successMessage: Refund recorded.
+        }
+    )
+
+    process close-dialog (
+        name: Close Dialog
+        type: closeDialog
+        execution {
+            sequence: 50
+            point: processing
+        }
+    )
+)

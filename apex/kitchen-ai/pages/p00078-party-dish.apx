@@ -1,0 +1,533 @@
+page 78 (
+    name: Party Dish
+    alias: PARTY-DISH
+    title: Party Dish
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @/modal-dialog
+        templateOptions: #DEFAULT#
+    }
+    dialog {
+        width: 560
+        chained: false
+    }
+    navigation {
+        cursorFocus: firstItemOnPage
+    }
+    security {
+        authorizationScheme: @kitchen-user
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region frm (
+        name: Dish
+        type: form
+        source {
+            type: tableView
+            tableName: KA_V_PARTY_ITEMS
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+
+    region buttons (
+        name: Buttons
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: dialogFooter
+        }
+        appearance {
+            template: @/buttons-container
+        }
+    )
+
+    pageItem P78_PARTY_ITEM_ID (
+        type: hidden
+        layout {
+            sequence: 1
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: PARTY_ITEM_ID
+            dataType: number
+            primaryKey: true
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P78_PARTY_ID (
+        type: hidden
+        layout {
+            sequence: 2
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: PARTY_ID
+            dataType: number
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P78_AMOUNT (
+        type: hidden
+        layout {
+            sequence: 3
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: AMOUNT
+            dataType: number
+        }
+        settings {
+            valueProtected: false
+        }
+    )
+
+    pageItem P78_ITEM_ID (
+        type: selectList
+        label {
+            label: From your menu
+        }
+        layout {
+            sequence: 10
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: ITEM_ID
+            dataType: number
+        }
+        lov {
+            type: sharedComponent
+            lov: @menu-items
+            displayNullValue: true
+            nullDisplayValue: Not on the menu (type the name below)
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P78_ITEM_NAME (
+        type: textField
+        label {
+            label: Dish name
+        }
+        layout {
+            sequence: 20
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: ITEM_NAME
+            dataType: varchar2
+        }
+        validation {
+            valueRequired: true
+            maxLength: 100
+        }
+        appearance {
+            template: @/optional-above
+            valuePlaceholder: e.g. Paneer butter masala, Gulab jamun
+        }
+    )
+
+    pageItem P78_QTY (
+        type: numberField
+        label {
+            label: Quantity
+        }
+        layout {
+            sequence: 30
+            region: @frm
+            slot: regionBody
+            columnSpan: 6
+        }
+        source {
+            formRegion: @frm
+            column: QTY
+            dataType: number
+        }
+        validation {
+            valueRequired: true
+        }
+        settings {
+            minValue: 0.25
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P78_UNIT (
+        type: selectList
+        label {
+            label: Unit
+        }
+        layout {
+            sequence: 40
+            region: @frm
+            slot: regionBody
+            startNewRow: false
+            columnSpan: 6
+        }
+        source {
+            formRegion: @frm
+            column: UNIT
+            dataType: varchar2
+        }
+        validation {
+            valueRequired: true
+        }
+        lov {
+            type: sharedComponent
+            lov: @party-units
+            displayNullValue: false
+        }
+        default {
+            type: static
+            staticValue: PLATE
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P78_PRICE (
+        type: numberField
+        label {
+            label: Price per unit (Rs)
+        }
+        layout {
+            sequence: 50
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: PRICE
+            dataType: number
+        }
+        validation {
+            valueRequired: true
+        }
+        settings {
+            minValue: 0
+        }
+        default {
+            type: static
+            staticValue: 0
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P78_NOTES (
+        type: textField
+        label {
+            label: Notes
+        }
+        layout {
+            sequence: 60
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: NOTES
+            dataType: varchar2
+        }
+        validation {
+            maxLength: 200
+        }
+        appearance {
+            template: @/optional-above
+            valuePlaceholder: e.g. less spicy, eggless
+        }
+    )
+
+    pageItem P78_SORT_ORDER (
+        type: hidden
+        layout {
+            sequence: 4
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: SORT_ORDER
+            dataType: number
+        }
+        default {
+            type: static
+            staticValue: 10
+        }
+        settings {
+            valueProtected: false
+        }
+    )
+
+    button cancel (
+        buttonName: CANCEL
+        label: Cancel
+        layout {
+            sequence: 10
+            region: @buttons
+            slot: close
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: false
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    button delete (
+        buttonName: DELETE
+        label: Remove
+        layout {
+            sequence: 20
+            region: @buttons
+            slot: delete
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: false
+            templateOptions: [
+                #DEFAULT#
+                t-Button--danger
+                t-Button--simple
+            ]
+        }
+        behavior {
+            action: submitPage
+            executeValidations: false
+            databaseAction: delete
+            requiresConfirmation: true
+        }
+        confirmation {
+            message: Remove this dish from the party order?
+            style: danger
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P78_PARTY_ITEM_ID
+        }
+    )
+
+    button save (
+        buttonName: SAVE
+        label: Save
+        layout {
+            sequence: 30
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+        }
+        behavior {
+            action: submitPage
+            databaseAction: update
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P78_PARTY_ITEM_ID
+        }
+    )
+
+    button create (
+        buttonName: CREATE
+        label: Add dish
+        layout {
+            sequence: 40
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+        }
+        behavior {
+            action: submitPage
+            databaseAction: insert
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P78_PARTY_ITEM_ID
+        }
+    )
+
+    dynamicAction cancel-dialog (
+        name: Cancel Dialog
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @cancel
+        }
+
+        action cancel (
+            action: cancelDialog
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+
+    dynamicAction menu-dish (
+        name: Fill name and price from the menu
+        execution {
+            sequence: 20
+        }
+        when {
+            event: change
+            selectionType: items
+            items: P78_ITEM_ID
+        }
+        clientSideCondition {
+            type: itemIsNotNull
+            item: P78_ITEM_ID
+        }
+
+        action fill (
+            action: executeServerSideCode
+            settings {
+                language: plsql
+                plsqlCode:
+                    ```plsql
+                    select i.name, i.price
+                    into :P78_ITEM_NAME, :P78_PRICE
+                    from ka_v_menu_items i
+                    where i.item_id = to_number(:P78_ITEM_ID);
+                    ```
+                itemsToSubmit: P78_ITEM_ID
+                itemsToReturn: [
+                    P78_ITEM_NAME
+                    P78_PRICE
+                ]
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+
+    validation editable (
+        name: Party still open
+        execution {
+            sequence: 5
+        }
+        validation {
+            type: expression
+            language: plsql
+            plsqlExpression: ka_party.is_editable(to_number(:P78_PARTY_ID)) = 'Y'
+        }
+        error {
+            errorMessage: This party order is delivered or cancelled. Its dishes can no longer be changed.
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,SAVE,DELETE
+        }
+    )
+
+    process init-form (
+        name: Initialize form
+        type: formInitialization
+        identification {
+            formRegion: @frm
+        }
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+    )
+
+    process amount (
+        name: Amount
+        type: executeCode
+        source {
+            plsqlCode: :P78_AMOUNT := round(to_number(:P78_QTY) * to_number(:P78_PRICE), 2);
+        }
+        execution {
+            sequence: 5
+            point: processing
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,SAVE
+        }
+    )
+
+    process process-form (
+        name: Process form
+        type: formAutoRowProcessing
+        identification {
+            formRegion: @frm
+        }
+        execution {
+            sequence: 10
+            point: processing
+        }
+    )
+
+    process sync (
+        name: Party totals
+        type: executeCode
+        source {
+            plsqlCode: ka_party.sync(to_number(:P78_PARTY_ID));
+        }
+        execution {
+            sequence: 20
+            point: processing
+        }
+        successMessage {
+            successMessage: Dishes updated.
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,SAVE,DELETE
+        }
+    )
+
+    process close-dialog (
+        name: Close Dialog
+        type: closeDialog
+        execution {
+            sequence: 50
+            point: processing
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,SAVE,DELETE
+        }
+    )
+)

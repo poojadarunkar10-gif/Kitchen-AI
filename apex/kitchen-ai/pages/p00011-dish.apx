@@ -1,0 +1,573 @@
+page 11 (
+    name: Dish
+    alias: DISH
+    title: Dish
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @/modal-dialog
+        templateOptions: #DEFAULT#
+    }
+    dialog {
+        width: 600
+        chained: false
+    }
+    navigation {
+        cursorFocus: firstItemOnPage
+    }
+    security {
+        authorizationScheme: @kitchen-user
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region no-categories (
+        name: No categories yet
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody: 
+                ```plsql
+                declare
+                    l_n number;
+                begin
+                    select count(*) into l_n from ka_v_menu_categories where active = 'Y';
+                    if l_n > 0 then
+                        return null;
+                    end if;
+                    return '<div class="ka-banner"><span class="fa fa-info-circle" aria-hidden="true"></span><p>You have no categories yet. '
+                        || '<a target="_top" href="' || apex_page.get_url(p_page => 12) || '">Add a category</a> first, for example Breakfast or Thali, then come back to add this dish.</p></div>';
+                end;
+                ```
+        }
+        layout {
+            sequence: 5
+            slot: contentBody
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+
+    region frm (
+        name: Dish
+        type: form
+        source {
+            type: tableView
+            tableName: KA_V_MENU_ITEMS
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+
+    region buttons (
+        name: Buttons
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: dialogFooter
+        }
+        appearance {
+            template: @/buttons-container
+        }
+    )
+
+    pageItem P11_ITEM_ID (
+        type: hidden
+        layout {
+            sequence: 1
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: ITEM_ID
+            dataType: number
+            primaryKey: true
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P11_PHOTO (
+        type: imageUpload
+        label {
+            label: Photo
+        }
+        layout {
+            sequence: 5
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: PHOTO
+            dataType: blob
+        }
+        display {
+            displayAs: inlineDropzone
+            dropzoneTitle: Add a dish photo
+            dropzoneDesc: Tap to take a photo or choose one
+        }
+        storage {
+            type: blobCol
+            mimeTypeColumn: PHOTO_MIMETYPE
+            filenameColumn: PHOTO_FILENAME
+            blobLastUpdatedColumn: PHOTO_UPDATED
+        }
+        cropping {
+            allowCropping: true
+            aspectRatio: widescreen
+        }
+        resizeTo {
+            maxWidth: 1200
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P11_NAME (
+        type: textField
+        label {
+            label: Dish name
+        }
+        layout {
+            sequence: 10
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: NAME
+            dataType: varchar2
+        }
+        validation {
+            valueRequired: true
+            maxLength: 100
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P11_CATEGORY_ID (
+        type: selectList
+        label {
+            label: Category
+        }
+        layout {
+            sequence: 20
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: CATEGORY_ID
+            dataType: number
+        }
+        validation {
+            valueRequired: true
+        }
+        lov {
+            type: sharedComponent
+            lov: @menu-categories
+            displayNullValue: true
+            nullDisplayValue: - Choose -
+        }
+        appearance {
+            template: @/optional-above
+        }
+        help {
+            inlineHelpText: Missing one? Add it on the Categories page.
+        }
+    )
+
+    pageItem P11_VEG_FLAG (
+        type: radioGroup
+        label {
+            label: Type
+        }
+        layout {
+            sequence: 30
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: VEG_FLAG
+            dataType: varchar2
+        }
+        validation {
+            valueRequired: true
+        }
+        lov {
+            type: sharedComponent
+            lov: @veg-flags
+            displayNullValue: false
+        }
+        appearance {
+            template: @/optional-above
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--radioButtonGroup
+            ]
+        }
+        default {
+            type: static
+            staticValue: VEG
+        }
+    )
+
+    pageItem P11_DESCRIPTION (
+        type: textarea
+        label {
+            label: Short description
+        }
+        layout {
+            sequence: 40
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: DESCRIPTION
+            dataType: varchar2
+        }
+        validation {
+            maxLength: 400
+        }
+        settings {
+            autoHeight: true
+            charCounter: true
+        }
+        appearance {
+            template: @/optional-above
+            valuePlaceholder: What is in it? Customers see this in WhatsApp.
+        }
+    )
+
+    pageItem P11_PRICE (
+        type: numberField
+        label {
+            label: Price (Rs)
+        }
+        layout {
+            sequence: 50
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: PRICE
+            dataType: number
+        }
+        validation {
+            valueRequired: true
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P11_PACKAGING_CHARGE (
+        type: numberField
+        label {
+            label: Packaging (Rs)
+        }
+        layout {
+            sequence: 60
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: PACKAGING_CHARGE
+            dataType: number
+        }
+        validation {
+            valueRequired: true
+        }
+        default {
+            type: static
+            staticValue: 0
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P11_DEFAULT_MAX_QTY (
+        type: numberField
+        label {
+            label: Usual quantity per slot
+        }
+        layout {
+            sequence: 70
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: DEFAULT_MAX_QTY
+            dataType: number
+        }
+        validation {
+            valueRequired: true
+        }
+        default {
+            type: static
+            staticValue: 20
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P11_SORT_ORDER (
+        type: numberField
+        label {
+            label: Display order
+        }
+        layout {
+            sequence: 80
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: SORT_ORDER
+            dataType: number
+        }
+        validation {
+            valueRequired: true
+        }
+        default {
+            type: static
+            staticValue: 10
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P11_ACTIVE (
+        type: switch
+        label {
+            label: Show on menus
+        }
+        layout {
+            sequence: 90
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: ACTIVE
+            dataType: varchar2
+        }
+        default {
+            type: static
+            staticValue: Y
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    button cancel (
+        buttonName: CANCEL
+        label: Cancel
+        layout {
+            sequence: 10
+            region: @buttons
+            slot: close
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: false
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    button delete (
+        buttonName: DELETE
+        label: Delete
+        layout {
+            sequence: 20
+            region: @buttons
+            slot: delete
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: false
+            templateOptions: [
+                #DEFAULT#
+                t-Button--danger
+                t-Button--simple
+            ]
+        }
+        behavior {
+            action: submitPage
+            executeValidations: false
+            databaseAction: delete
+            requiresConfirmation: true
+        }
+        confirmation {
+            message: Delete this dish?
+            style: danger
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P11_ITEM_ID
+        }
+    )
+
+    button save (
+        buttonName: SAVE
+        label: Save
+        layout {
+            sequence: 30
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+        }
+        behavior {
+            action: submitPage
+            databaseAction: update
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P11_ITEM_ID
+        }
+    )
+
+    button create (
+        buttonName: CREATE
+        label: Add dish
+        layout {
+            sequence: 40
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+        }
+        behavior {
+            action: submitPage
+            databaseAction: insert
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P11_ITEM_ID
+        }
+    )
+
+    dynamicAction cancel-dialog (
+        name: Cancel Dialog
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @cancel
+        }
+
+        action cancel (
+            action: cancelDialog
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+
+    validation price (
+        name: Price positive
+        execution {
+            sequence: 10
+        }
+        validation {
+            type: expression
+            plsqlExpression: to_number(:P11_PRICE) > 0 and to_number(:P11_PACKAGING_CHARGE) >= 0 and to_number(:P11_DEFAULT_MAX_QTY) > 0
+        }
+        error {
+            errorMessage: Price and quantity must be more than zero.
+            associatedItem: @P11_PRICE
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,SAVE
+        }
+    )
+
+    validation not-on-menu (
+        name: Not used on a daily menu
+        execution {
+            sequence: 20
+        }
+        validation {
+            type: noRowsReturned
+            sqlQuery: select 1 from ka_v_daily_menu where item_id = :P11_ITEM_ID
+        }
+        error {
+            errorMessage: This dish is on a daily menu. Switch off "Show on menus" instead of deleting it.
+        }
+        serverSideCondition {
+            type: request=Value
+            value: DELETE
+        }
+    )
+
+    process init-form (
+        name: Initialize form
+        type: formInitialization
+        identification {
+            formRegion: @frm
+        }
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+    )
+
+    process process-form (
+        name: Process form
+        type: formAutoRowProcessing
+        identification {
+            formRegion: @frm
+        }
+        execution {
+            sequence: 10
+            point: processing
+        }
+        successMessage {
+            successMessage: Dish saved.
+        }
+    )
+
+    process close-dialog (
+        name: Close Dialog
+        type: closeDialog
+        execution {
+            sequence: 50
+            point: processing
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,SAVE,DELETE
+        }
+    )
+)

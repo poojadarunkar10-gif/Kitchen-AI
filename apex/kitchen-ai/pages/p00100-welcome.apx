@@ -1,0 +1,192 @@
+page 100 (
+    name: Kitchen AI
+    alias: WELCOME
+    title: Kitchen AI
+    appearance {
+        pageTemplate: @/minimal-no-navigation
+        cssClasses: ka-public ka-landing
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+    }
+    security {
+        authentication: public
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region top (
+        name: Hero
+        type: staticContent
+        source {
+            htmlCode:
+                ```html
+                <header class="ka-nav">
+                  <a class="ka-logo" href="f?p=&APP_ID.:100:&APP_SESSION."><span class="ka-logo__mark" aria-hidden="true">K</span><span class="ka-logo__text">Kitchen<b>AI</b></span></a>
+                  <nav class="ka-nav__links" aria-label="Sections">
+                    <a href="#how" onclick="document.getElementById('how').scrollIntoView({behavior:'smooth'});return false;">How it works</a>
+                    <a href="#features" onclick="document.getElementById('features').scrollIntoView({behavior:'smooth'});return false;">Features</a>
+                    <a href="#pricing" onclick="document.getElementById('pricing').scrollIntoView({behavior:'smooth'});return false;">Pricing</a>
+                    <a href="#faq" onclick="document.getElementById('faq').scrollIntoView({behavior:'smooth'});return false;">FAQ</a>
+                  </nav>
+                  <div class="ka-nav__cta">
+                    <a class="ka-btn ka-btn--text" href="f?p=&APP_ID.:9999:&APP_SESSION.">Sign in</a>
+                    <a class="ka-btn ka-btn--primary ka-btn--sm" href="f?p=&APP_ID.:101:&APP_SESSION.">Start free trial</a>
+                  </div>
+                </header>
+
+                <section class="ka-hero2">
+                  <div class="ka-hero2__copy">
+                    <span class="ka-eyebrow"><span class="fa fa-cutlery" aria-hidden="true"></span> For home and cloud kitchens in India</span>
+                    <h1 class="ka-hero2__title">Your daily menu, from WhatsApp <span>to the doorstep.</span></h1>
+                    <p class="ka-hero2__sub">Post today's menu, take orders and UPI payments, cook to a prep list, pack by building and send your delivery partners out with their route. All from your phone, with no commission on your orders.</p>
+                    <div class="ka-hero2__cta">
+                      <a class="ka-btn ka-btn--primary ka-btn--lg" href="f?p=&APP_ID.:101:&APP_SESSION.">Start your 14-day free trial</a>
+                      <a href="#pricing" onclick="document.getElementById('pricing').scrollIntoView({behavior:'smooth'});return false;" class="ka-btn ka-btn--ghost ka-btn--lg">See pricing</a>
+                    </div>
+                    <ul class="ka-ticks">
+                      <li><span class="fa fa-check" aria-hidden="true"></span>No commission</li>
+                      <li><span class="fa fa-check" aria-hidden="true"></span>UPI and cash on delivery</li>
+                      <li><span class="fa fa-check" aria-hidden="true"></span>Works on any phone</li>
+                    </ul>
+                  </div>
+
+                  <div class="ka-hero2__visual" aria-hidden="true">
+                    <div class="ka-phone">
+                      <div class="ka-phone__bar"><span class="ka-phone__avatar">GV</span><div><b>Green Valley Society</b><small>248 members</small></div></div>
+                      <div class="ka-phone__chat">
+                        <div class="ka-bubble">
+                          <b>Annapurna Home Kitchen</b>
+                          <p>Today's lunch</p>
+                          <ul><li>Dal tadka + jeera rice <span>&#8377;120</span></li><li>Paneer butter masala <span>&#8377;150</span></li><li>Phulka (4) <span>&#8377;40</span></li></ul>
+                          <p class="ka-bubble__link">Order by 11:30 am &rarr; kitchen.ai/annapurna</p>
+                          <small>10:02</small>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="ka-float ka-float--order">
+                      <span class="ka-float__icon"><span class="fa fa-check" aria-hidden="true"></span></span>
+                      <div><b>Order #1042 confirmed</b><small>Tower B, 1204 &middot; &#8377;240 paid by UPI</small></div>
+                    </div>
+                    <div class="ka-float ka-float--prep">
+                      <b>Prep list &middot; Lunch</b>
+                      <div class="ka-prepbar"><span>Dal tadka</span><i style="--w:82%"></i><em>18</em></div>
+                      <div class="ka-prepbar"><span>Paneer</span><i style="--w:55%"></i><em>12</em></div>
+                      <div class="ka-prepbar"><span>Phulka</span><i style="--w:95%"></i><em>84</em></div>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="ka-strip" aria-label="Highlights">
+                  <div><b>0%</b><span>commission on orders</span></div>
+                  <div><b>2 min</b><span>to sign up</span></div>
+                  <div><b>1 tap</b><span>to share your menu</span></div>
+                  <div><b>Every</b><span>order and rupee tracked</span></div>
+                </section>
+
+                <section class="ka-section" id="how">
+                  <h2 class="ka-section__title">How it works</h2>
+                  <p class="ka-section__sub">Three steps every day. Kitchen AI does the counting.</p>
+                  <ol class="ka-howto">
+                    <li><span class="ka-howto__n">1</span><h3>Post the menu</h3><p>Pick today's dishes and portions, then share a tracked menu post to your society WhatsApp groups.</p></li>
+                    <li><span class="ka-howto__n">2</span><h3>Take orders and payments</h3><p>Orders come in with UPI or cash on delivery. Each UPI order gets a unique amount, so matching payments is easy.</p></li>
+                    <li><span class="ka-howto__n">3</span><h3>Cook, pack, deliver</h3><p>Cook to the prep list, pack by building, and send each delivery partner their route. Customers rate in one tap.</p></li>
+                  </ol>
+                </section>
+
+                <section class="ka-section" id="features">
+                  <h2 class="ka-section__title">Everything a small kitchen needs</h2>
+                  <p class="ka-section__sub">Built for kitchens that sell through WhatsApp groups in housing societies.</p>
+                  <div class="ka-features">
+                    <div class="ka-feature"><span class="fa fa-calendar-check-o" aria-hidden="true"></span><h3>Daily menu in minutes</h3><p>Copy yesterday, set portions per slot, and share a tracked menu post.</p></div>
+                    <div class="ka-feature"><span class="fa fa-inr" aria-hidden="true"></span><h3>Orders and payments</h3><p>UPI with a unique amount per order, cash on delivery, coupons and a live order board. Never oversell the last portion.</p></div>
+                    <div class="ka-feature"><span class="fa fa-fire" aria-hidden="true"></span><h3>Prep and packing</h3><p>Portions to cook per dish, packing lists by society and building, and receipts with your FSSAI number.</p></div>
+                    <div class="ka-feature"><span class="fa fa-motorcycle" aria-hidden="true"></span><h3>Delivery partners</h3><p>Assign buildings, send the route on WhatsApp, and let partners mark delivered and cash collected.</p></div>
+                    <div class="ka-feature"><span class="fa fa-star-o" aria-hidden="true"></span><h3>Feedback and reviews</h3><p>One-tap ratings after delivery. Happy customers get your Google review link; unhappy ones reach you first.</p></div>
+                    <div class="ka-feature"><span class="fa fa-bar-chart" aria-hidden="true"></span><h3>Know your numbers</h3><p>Revenue, top dishes, repeat customers and which group posts bring orders.</p></div>
+                  </div>
+                </section>
+                ```
+        }
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+
+    region pricing (
+        name: Pricing
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody:
+                ```plsql
+                return '<section class="ka-section" id="pricing"><h2 class="ka-section__title">Simple pricing, no commission</h2>'
+                    || '<p class="ka-section__sub">Start with a 14-day free trial. Pay only when you decide to continue.</p>'
+                    || ka_saas.pricing_html(apex_page.get_url(p_page => 101))
+                    || '<p class="ka-muted ka-center ka-fine">WhatsApp message charges, if any, are billed by Meta to your own account. Customer-started chats keep them close to zero.</p></section>';
+                ```
+        }
+        layout {
+            sequence: 30
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+
+    region faq (
+        name: FAQ
+        type: staticContent
+        source {
+            htmlCode:
+                ```html
+                <section class="ka-section" id="faq">
+                  <h2 class="ka-section__title">Questions kitchens ask</h2>
+                  <div class="ka-faq">
+                    <details><summary>Do I need a computer?</summary><p>No. Kitchen AI works in the browser on any phone, and you can add it to your home screen like an app. A laptop helps for printing packing lists.</p></details>
+                    <details><summary>Do you take a cut of my orders?</summary><p>No. You pay a fixed plan price. UPI payments go straight to your own UPI ID; cash stays with you.</p></details>
+                    <details><summary>What happens after the free trial?</summary><p>Choose a plan and pay by UPI from the Subscription page. If you do not renew, you get a grace period before the kitchen is paused. Your data stays safe.</p></details>
+                    <details><summary>Can my staff and delivery partners use it?</summary><p>Yes. Add staff with their own login. Delivery partners get a secure link on WhatsApp, with no app or password to remember.</p></details>
+                    <details><summary>Do my customers need to install anything?</summary><p>No. They order through your WhatsApp post and pay with any UPI app or cash.</p></details>
+                  </div>
+                </section>
+                <section class="ka-ctaband">
+                  <h2>Start taking orders the easy way</h2>
+                  <p>Set up your kitchen in a few minutes. No card needed for the trial.</p>
+                  <a class="ka-btn ka-btn--light ka-btn--lg" href="f?p=&APP_ID.:101:&APP_SESSION.">Start your free trial</a>
+                </section>
+                ```
+        }
+        layout {
+            sequence: 40
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+
+    region legal (
+        name: Legal
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody: return ka_ops.legal_links;
+        }
+        layout {
+            sequence: 90
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+        advanced {
+            htmlDomId: legal
+        }
+    )
+)

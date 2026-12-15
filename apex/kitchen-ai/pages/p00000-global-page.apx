@@ -1,0 +1,80 @@
+page 0 (
+    name: Global Page
+
+    region must-change-password (
+        name: Temporary password
+        type: staticContent
+        source {
+            htmlCode: You are signed in with a temporary password. Set your own password to keep your kitchen safe.
+        }
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/alert
+            templateOptions: [
+                #DEFAULT#
+                t-Alert--horizontal
+                t-Alert--defaultIcons
+                t-Alert--warning
+            ]
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: :G_MUST_CHANGE_PWD = 'Y' and :APP_PAGE_ID not in (40, 9999)
+        }
+    )
+
+    button set-password (
+        buttonName: SET_PASSWORD
+        label: Set password
+        layout {
+            sequence: 10
+            region: @must-change-password
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 40
+            }
+        }
+    )
+
+    region renewal (
+        name: Renewal reminder
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody:
+                ```plsql
+                declare
+                    l_msg varchar2(400) := ka_saas.account_banner;
+                begin
+                    if l_msg is null then
+                        return null;
+                    end if;
+                    return '<div class="ka-banner" role="status"><span class="fa fa-clock-o" aria-hidden="true"></span><p>' || apex_escape.html(l_msg)
+                        || '</p><a class="t-Button t-Button--hot t-Button--small" href="' || apex_page.get_url(p_page => 90) || '">Renew</a></div>';
+                end;
+                ```
+        }
+        layout {
+            sequence: 5
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+        serverSideCondition {
+            type: expression
+            language: plsql
+            plsqlExpression: :G_ROLE = 'OWNER' and :APP_PAGE_ID not in (90, 91, 100, 101, 9999)
+        }
+    )
+)

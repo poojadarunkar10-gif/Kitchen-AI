@@ -1,0 +1,23 @@
+# Secrets: never commit database wallets, passwords or keys
+*.zip
+wallet/
+Wallet_*/
+*.sso
+*.p12
+*.jks
+*.pem
+.env
+.env.*
+secrets/
+
+# Data exports and backups (may hold personal data)
+*.dmp
+backup*/
+*.csv
+
+# Tool output
+*.log
+sqlcl.log
+.DS_Store
+Thumbs.db
+.vscode/

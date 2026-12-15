@@ -1,0 +1,746 @@
+page 32 (
+    name: Payments
+    alias: PAYMENTS
+    title: Payments
+    appearance {
+        pageTemplate: @/standard
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+        warnOnUnsavedChanges: true
+    }
+    security {
+        authorizationScheme: @kitchen-owner
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region head (
+        name: Page Header
+        type: staticContent
+        source {
+            htmlCode: <div class="ka-pagehead"><div><h1 class="ka-pagehead__title">Payments</h1><p class="ka-pagehead__sub">Choose how customers pay you. Money goes straight to your account.</p></div></div>
+        }
+        layout {
+            sequence: 5
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+            cssClasses: ka-head
+        }
+    )
+
+    region frm (
+        name: Payment settings
+        type: form
+        source {
+            type: tableView
+            tableName: KA_V_KITCHEN_PAY_CONFIG
+        }
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+
+    region upi (
+        name: UPI (recommended)
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            icon: fa-qrcode
+        }
+    )
+
+    region rzp (
+        name: Online payments (Razorpay)
+        type: staticContent
+        layout {
+            sequence: 30
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            icon: fa-credit-card
+        }
+    )
+
+    region cod (
+        name: Cash on delivery
+        type: staticContent
+        layout {
+            sequence: 40
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            icon: fa-money
+        }
+    )
+
+    region general (
+        name: General
+        type: staticContent
+        layout {
+            sequence: 50
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            icon: fa-sliders
+        }
+    )
+
+    pageItem P32_KITCHEN_ID (
+        type: hidden
+        layout {
+            sequence: 1
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: KITCHEN_ID
+            dataType: number
+            primaryKey: true
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P32_UPI_ENABLED (
+        type: switch
+        label {
+            label: Accept UPI
+        }
+        layout {
+            sequence: 10
+            region: @upi
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: UPI_ENABLED
+            dataType: varchar2
+        }
+        default {
+            type: static
+            staticValue: Y
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P32_UPI_VPA (
+        type: textField
+        label {
+            label: UPI ID
+        }
+        layout {
+            sequence: 20
+            region: @upi
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: UPI_VPA
+            dataType: varchar2
+        }
+        validation {
+            maxLength: 100
+        }
+        appearance {
+            template: @/optional-above
+            valuePlaceholder: yourname@okbank
+        }
+    )
+
+    pageItem P32_UPI_PAYEE_NAME (
+        type: textField
+        label {
+            label: Name shown in UPI apps
+        }
+        layout {
+            sequence: 30
+            region: @upi
+            slot: regionBody
+            startNewRow: false
+        }
+        source {
+            formRegion: @frm
+            column: UPI_PAYEE_NAME
+            dataType: varchar2
+        }
+        validation {
+            maxLength: 100
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P32_RZP_ENABLED (
+        type: switch
+        label {
+            label: Accept cards, netbanking and wallets
+        }
+        layout {
+            sequence: 10
+            region: @rzp
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: RZP_ENABLED
+            dataType: varchar2
+        }
+        default {
+            type: static
+            staticValue: N
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P32_RZP_KEY_REF (
+        type: textField
+        label {
+            label: Razorpay key ID
+        }
+        layout {
+            sequence: 20
+            region: @rzp
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: RZP_KEY_REF
+            dataType: varchar2
+        }
+        validation {
+            maxLength: 100
+        }
+        appearance {
+            template: @/optional-above
+            valuePlaceholder: rzp_live_...
+        }
+        help {
+            inlineHelpText: Only the public key ID. The secret is stored separately by Kitchen AI support.
+        }
+    )
+
+    pageItem P32_RZP_FEE_BEARER (
+        type: radioGroup
+        label {
+            label: Who pays the gateway fee?
+        }
+        layout {
+            sequence: 30
+            region: @rzp
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: RZP_FEE_BEARER
+            dataType: varchar2
+        }
+        lov {
+            type: sharedComponent
+            lov: @fee-bearers
+            displayNullValue: false
+        }
+        appearance {
+            template: @/optional-above
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--radioButtonGroup
+            ]
+        }
+        default {
+            type: static
+            staticValue: CUSTOMER
+        }
+    )
+
+    pageItem P32_RZP_FEE_PCT (
+        type: numberField
+        label {
+            label: Gateway fee (%)
+        }
+        layout {
+            sequence: 40
+            region: @rzp
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: RZP_FEE_PCT
+            dataType: number
+        }
+        settings {
+            minValue: 0
+            maxValue: 10
+        }
+        default {
+            type: static
+            staticValue: 2.36
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P32_COD_ENABLED (
+        type: switch
+        label {
+            label: Accept cash on delivery
+        }
+        layout {
+            sequence: 10
+            region: @cod
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: COD_ENABLED
+            dataType: varchar2
+        }
+        default {
+            type: static
+            staticValue: Y
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P32_COD_MAX (
+        type: numberField
+        label {
+            label: Maximum COD order (Rs)
+        }
+        layout {
+            sequence: 20
+            region: @cod
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: COD_MAX
+            dataType: number
+        }
+        appearance {
+            template: @/optional-above
+            formatMask: FML999G999G990D00
+        }
+        settings {
+            minValue: 0
+        }
+    )
+
+    pageItem P32_DEFAULT_MODE (
+        type: radioGroup
+        label {
+            label: Default payment option
+        }
+        layout {
+            sequence: 10
+            region: @general
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: DEFAULT_MODE
+            dataType: varchar2
+        }
+        validation {
+            valueRequired: true
+        }
+        lov {
+            type: sharedComponent
+            lov: @pay-modes
+            displayNullValue: false
+        }
+        appearance {
+            template: @/optional-above
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--radioButtonGroup
+            ]
+        }
+        default {
+            type: static
+            staticValue: UPI
+        }
+    )
+
+    pageItem P32_PAYMENT_EXPIRY_MIN (
+        type: numberField
+        label {
+            label: Cancel unpaid orders after (minutes)
+        }
+        layout {
+            sequence: 20
+            region: @general
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: PAYMENT_EXPIRY_MIN
+            dataType: number
+        }
+        validation {
+            valueRequired: true
+        }
+        settings {
+            minValue: 5
+            maxValue: 240
+        }
+        default {
+            type: static
+            staticValue: 30
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    button save (
+        buttonName: SAVE
+        label: Save payment settings
+        layout {
+            sequence: 10
+            region: @head
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+        }
+        behavior {
+            action: submitPage
+        }
+    )
+
+    validation one-mode (
+        name: At least one mode
+        execution {
+            sequence: 10
+        }
+        validation {
+            type: expression
+            plsqlExpression: 'Y' in (nvl(:P32_UPI_ENABLED, 'N'), nvl(:P32_RZP_ENABLED, 'N'), nvl(:P32_COD_ENABLED, 'N'))
+        }
+        error {
+            errorMessage: Switch on at least one way to pay.
+        }
+    )
+
+    validation upi-vpa (
+        name: UPI ID
+        execution {
+            sequence: 20
+        }
+        validation {
+            type: expression
+            plsqlExpression: nvl(:P32_UPI_ENABLED, 'N') = 'N' or regexp_like(trim(:P32_UPI_VPA), '^[A-Za-z0-9._-]{2,256}@[A-Za-z]{2,64}$')
+        }
+        error {
+            errorMessage: Enter a valid UPI ID, e.g. yourname@okbank.
+            associatedItem: @P32_UPI_VPA
+        }
+    )
+
+    validation rzp-key (
+        name: Razorpay key
+        execution {
+            sequence: 30
+        }
+        validation {
+            type: expression
+            plsqlExpression: nvl(:P32_RZP_ENABLED, 'N') = 'N' or regexp_like(trim(:P32_RZP_KEY_REF), '^rzp_(live|test)_[A-Za-z0-9]+$')
+        }
+        error {
+            errorMessage: Razorpay key ID starts with rzp_live_ or rzp_test_.
+            associatedItem: @P32_RZP_KEY_REF
+        }
+    )
+
+    validation default-enabled (
+        name: Default mode is switched on
+        execution {
+            sequence: 40
+        }
+        validation {
+            type: expression
+            plsqlExpression: (:P32_DEFAULT_MODE = 'UPI' and :P32_UPI_ENABLED = 'Y') or (:P32_DEFAULT_MODE = 'RZP' and :P32_RZP_ENABLED = 'Y') or (:P32_DEFAULT_MODE = 'COD' and :P32_COD_ENABLED = 'Y')
+        }
+        error {
+            errorMessage: The default payment option must be one you accept.
+            associatedItem: @P32_DEFAULT_MODE
+        }
+    )
+
+    validation cod-max (
+        name: COD limit
+        execution {
+            sequence: 50
+        }
+        validation {
+            type: expression
+            plsqlExpression: nvl(:P32_COD_ENABLED, 'N') = 'N' or nvl(to_number(:P32_COD_MAX), 0) > 0
+        }
+        error {
+            errorMessage: Set a maximum order value for cash on delivery.
+            associatedItem: @P32_COD_MAX
+        }
+    )
+
+    process set-pk (
+        name: Current kitchen
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                :P32_KITCHEN_ID := :G_KITCHEN_ID;
+                -- first visit: create the settings row with defaults
+                merge into ka_v_kitchen_pay_config c
+                using (select to_number(:G_KITCHEN_ID) kitchen_id from dual) s
+                on (c.kitchen_id = s.kitchen_id)
+                when not matched then insert (kitchen_id) values (s.kitchen_id);
+                ```
+        }
+        execution {
+            sequence: 5
+            point: beforeHeader
+        }
+    )
+
+    process init-form (
+        name: Initialize form
+        type: formInitialization
+        identification {
+            formRegion: @frm
+        }
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+    )
+
+    process tidy (
+        name: Tidy values
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                :P32_KITCHEN_ID := :G_KITCHEN_ID;
+                :P32_UPI_VPA := trim(:P32_UPI_VPA);
+                :P32_RZP_KEY_REF := trim(:P32_RZP_KEY_REF);
+                :P32_UPI_ENABLED := nvl(:P32_UPI_ENABLED, 'N');
+                :P32_RZP_ENABLED := nvl(:P32_RZP_ENABLED, 'N');
+                :P32_COD_ENABLED := nvl(:P32_COD_ENABLED, 'N');
+                ```
+        }
+        execution {
+            sequence: 5
+            point: processing
+        }
+    )
+
+    process process-form (
+        name: Process form
+        type: formAutoRowProcessing
+        identification {
+            formRegion: @frm
+        }
+        execution {
+            sequence: 10
+            point: processing
+        }
+        successMessage {
+            successMessage: Payment settings saved.
+        }
+    )
+
+    process audit (
+        name: Audit
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                insert into ka_audit_log (kitchen_id, user_name, on_date, entity, entity_id, action, details)
+                values (:G_KITCHEN_ID, :APP_USER, ka_ctx.now, 'PAY_CONFIG', :G_KITCHEN_ID, 'UPDATE',
+                        'UPI=' || :P32_UPI_ENABLED || ' RZP=' || :P32_RZP_ENABLED || ' COD=' || :P32_COD_ENABLED || ' default=' || :P32_DEFAULT_MODE);
+                ```
+        }
+        execution {
+            sequence: 20
+            point: processing
+        }
+    )
+
+    dynamicAction toggle-upi (
+        name: Show UPI fields
+        execution {
+            sequence: 10
+        }
+        when {
+            event: change
+            selectionType: items
+            items: [
+                P32_UPI_ENABLED
+            ]
+        }
+        clientSideCondition {
+            type: item=value
+            item: P32_UPI_ENABLED
+            value: Y
+        }
+
+        action show (
+            action: show
+            affectedElements {
+                selectionType: items
+                items: [
+                    P32_UPI_VPA
+                    P32_UPI_PAYEE_NAME
+                ]
+            }
+            execution {
+                sequence: 10
+                fireWhenEventResultIs: true
+                fireOnInit: true
+            }
+        )
+
+        action hide (
+            action: hide
+            affectedElements {
+                selectionType: items
+                items: [
+                    P32_UPI_VPA
+                    P32_UPI_PAYEE_NAME
+                ]
+            }
+            execution {
+                sequence: 20
+                fireWhenEventResultIs: false
+                fireOnInit: true
+            }
+        )
+    )
+
+    dynamicAction toggle-rzp (
+        name: Show Razorpay fields
+        execution {
+            sequence: 20
+        }
+        when {
+            event: change
+            selectionType: items
+            items: [
+                P32_RZP_ENABLED
+            ]
+        }
+        clientSideCondition {
+            type: item=value
+            item: P32_RZP_ENABLED
+            value: Y
+        }
+
+        action show (
+            action: show
+            affectedElements {
+                selectionType: items
+                items: [
+                    P32_RZP_KEY_REF
+                    P32_RZP_FEE_BEARER
+                    P32_RZP_FEE_PCT
+                ]
+            }
+            execution {
+                sequence: 10
+                fireWhenEventResultIs: true
+                fireOnInit: true
+            }
+        )
+
+        action hide (
+            action: hide
+            affectedElements {
+                selectionType: items
+                items: [
+                    P32_RZP_KEY_REF
+                    P32_RZP_FEE_BEARER
+                    P32_RZP_FEE_PCT
+                ]
+            }
+            execution {
+                sequence: 20
+                fireWhenEventResultIs: false
+                fireOnInit: true
+            }
+        )
+    )
+
+    dynamicAction toggle-cod (
+        name: Show COD fields
+        execution {
+            sequence: 30
+        }
+        when {
+            event: change
+            selectionType: items
+            items: [
+                P32_COD_ENABLED
+            ]
+        }
+        clientSideCondition {
+            type: item=value
+            item: P32_COD_ENABLED
+            value: Y
+        }
+
+        action show (
+            action: show
+            affectedElements {
+                selectionType: items
+                items: [
+                    P32_COD_MAX
+                ]
+            }
+            execution {
+                sequence: 10
+                fireWhenEventResultIs: true
+                fireOnInit: true
+            }
+        )
+
+        action hide (
+            action: hide
+            affectedElements {
+                selectionType: items
+                items: [
+                    P32_COD_MAX
+                ]
+            }
+            execution {
+                sequence: 20
+                fireWhenEventResultIs: false
+                fireOnInit: true
+            }
+        )
+    )
+)

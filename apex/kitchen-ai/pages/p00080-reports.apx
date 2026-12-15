@@ -1,0 +1,226 @@
+page 80 (
+    name: Reports
+    alias: REPORTS
+    title: Reports
+    appearance {
+        pageTemplate: @/standard
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+    }
+    security {
+        authorizationScheme: @kitchen-owner
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region head (
+        name: Page Header
+        type: staticContent
+        source {
+            htmlCode: <div class="ka-pagehead"><div><h1 class="ka-pagehead__title">Reports</h1><p class="ka-pagehead__sub">Sales, dishes, payments and customers for any period. Hover or tap a bar for details.</p></div></div>
+        }
+        layout {
+            sequence: 5
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+            cssClasses: ka-head
+        }
+    )
+
+    region filters (
+        name: Filters
+        type: staticContent
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--noUI
+            ]
+            cssClasses: ka-toolbar ka-noprint
+        }
+    )
+
+    region dash (
+        name: Dashboard
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody:
+                ```plsql
+return ka_engage.dashboard(ka_engage.range_from(:P80_RANGE, :P80_FROM), ka_engage.range_to(:P80_RANGE, :P80_TO));
+                ```
+            pageItemsToSubmit: [
+                P80_RANGE
+                P80_FROM
+                P80_TO
+            ]
+        }
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+        advanced {
+            htmlDomId: dash
+        }
+    )
+
+    pageItem P80_RANGE (
+        type: radioGroup
+        label {
+            label: Period
+        }
+        layout {
+            sequence: 10
+            region: @filters
+            slot: regionBody
+            columnSpan: 8
+        }
+        appearance {
+            template: @/optional-above
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--radioButtonGroup
+            ]
+            cssClasses: ka-pills
+        }
+        lov {
+            type: sharedComponent
+            lov: @report-ranges
+            displayNullValue: false
+        }
+        default {
+            type: static
+            staticValue: 7D
+        }
+    )
+
+    pageItem P80_FROM (
+        type: datePicker
+        label {
+            label: From
+        }
+        layout {
+            sequence: 20
+            region: @filters
+            slot: regionBody
+            startNewRow: false
+            columnSpan: 2
+        }
+        appearance {
+            template: @/optional-above
+            formatMask: DD-MON-YYYY
+        }
+        default {
+            type: expression
+            plsqlExpression: to_char(trunc(ka_ctx.today, 'MM'), 'DD-MON-YYYY')
+        }
+    )
+
+    pageItem P80_TO (
+        type: datePicker
+        label {
+            label: To
+        }
+        layout {
+            sequence: 30
+            region: @filters
+            slot: regionBody
+            startNewRow: false
+            columnSpan: 2
+        }
+        appearance {
+            template: @/optional-above
+            formatMask: DD-MON-YYYY
+        }
+        default {
+            type: expression
+            plsqlExpression: to_char(ka_ctx.today, 'DD-MON-YYYY')
+        }
+    )
+
+    dynamicAction range-changed (
+        name: Custom dates
+        execution {
+            sequence: 10
+        }
+        when {
+            event: change
+            selectionType: items
+            items: P80_RANGE
+        }
+        clientSideCondition {
+            type: item=value
+            item: P80_RANGE
+            value: CUSTOM
+        }
+
+        action show (
+            action: show
+            affectedElements {
+                selectionType: items
+                items: [
+                    P80_FROM
+                    P80_TO
+                ]
+            }
+            execution {
+                sequence: 10
+                fireOnInit: true
+            }
+        )
+
+        action hide (
+            action: hide
+            affectedElements {
+                selectionType: items
+                items: [
+                    P80_FROM
+                    P80_TO
+                ]
+            }
+            execution {
+                sequence: 20
+                fireWhenEventResultIs: false
+                fireOnInit: true
+            }
+        )
+    )
+
+    dynamicAction filter-changed (
+        name: Refresh dashboard
+        execution {
+            sequence: 10
+        }
+        when {
+            event: change
+            selectionType: items
+            items: [
+                P80_RANGE
+                P80_FROM
+                P80_TO
+            ]
+        }
+
+        action refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @dash
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+)

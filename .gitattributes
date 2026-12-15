@@ -1,0 +1,7 @@
+* text=auto
+*.sql text eol=lf
+*.apx text eol=lf
+*.md  text eol=lf
+*.png binary
+*.jpg binary
+*.ico binary

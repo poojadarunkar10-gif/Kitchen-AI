@@ -1,0 +1,362 @@
+page 56 (
+    name: Customer
+    alias: CUSTOMER
+    title: Customer
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @/modal-dialog
+        templateOptions: #DEFAULT#
+    }
+    dialog {
+        width: 640
+        chained: false
+    }
+    navigation {
+        cursorFocus: firstItemOnPage
+    }
+    security {
+        authorizationScheme: @kitchen-user
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region frm (
+        name: Customer
+        type: form
+        source {
+            type: tableView
+            tableName: KA_V_CUSTOMERS
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+
+    region buttons (
+        name: Buttons
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: dialogFooter
+        }
+        appearance {
+            template: @/buttons-container
+        }
+    )
+
+    pageItem P56_CUSTOMER_ID (
+        type: hidden
+        layout {
+            sequence: 1
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: CUSTOMER_ID
+            dataType: number
+            primaryKey: true
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P56_NAME (
+        type: textField
+        label {
+            label: Name
+        }
+        layout {
+            sequence: 10
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: NAME
+            dataType: varchar2
+        }
+        validation {
+            valueRequired: true
+            maxLength: 120
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P56_WA_PHONE (
+        type: displayOnly
+        label {
+            label: WhatsApp number
+        }
+        layout {
+            sequence: 20
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: WA_PHONE
+            dataType: varchar2
+            queryOnly: true
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P56_OPT_IN (
+        type: switch
+        label {
+            label: Send menus and offers
+        }
+        layout {
+            sequence: 30
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: OPT_IN
+            dataType: varchar2
+        }
+        help {
+            inlineHelpText: Switch off if the customer asks not to get promotional messages. Order updates are always sent.
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P56_NOTES (
+        type: textarea
+        label {
+            label: Notes
+        }
+        layout {
+            sequence: 40
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: NOTES
+            dataType: varchar2
+        }
+        validation {
+            maxLength: 400
+        }
+        appearance {
+            template: @/optional-above
+            valuePlaceholder: Allergies, preferences, gate instructions...
+        }
+    )
+
+    region history (
+        name: Orders
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody: return ka_order_ui.customer_orders(to_number(:P56_CUSTOMER_ID));
+        }
+        layout {
+            sequence: 15
+            slot: contentBody
+        }
+        appearance {
+            template: @/standard
+            icon: fa-receipt
+        }
+    )
+
+    region addresses (
+        name: Addresses
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody:
+                ```plsql
+                declare
+                    l_html clob := '<ul class="ka-steps">';
+                begin
+                    for r in (select a.flat_no, a.landmark, a.is_default, b.name bld, s.name soc
+                                from ka_v_customer_addresses a
+                                join ka_v_buildings b on b.building_id = a.building_id
+                                join ka_v_societies s on s.society_id = b.society_id
+                               where a.customer_id = to_number(:P56_CUSTOMER_ID)
+                               order by case a.is_default when 'Y' then 0 else 1 end) loop
+                        l_html := l_html || '<li class="ka-step"><span class="ka-step__mark fa fa-map-marker" aria-hidden="true"></span>'
+                               || '<span class="ka-step__body"><span class="ka-step__title">' || apex_escape.html(r.flat_no || ', ' || r.bld)
+                               || case when r.is_default = 'Y' then ' (default)' end || '</span><span class="ka-step__hint">'
+                               || apex_escape.html(r.soc || case when r.landmark is not null then ' - ' || r.landmark end)
+                               || '</span></span></li>';
+                    end loop;
+                    return l_html || '</ul>';
+                end;
+                ```
+        }
+        layout {
+            sequence: 16
+            slot: contentBody
+        }
+        appearance {
+            template: @/standard
+            icon: fa-map-marker
+        }
+    )
+
+    button cancel (
+        buttonName: CANCEL
+        label: Close
+        layout {
+            sequence: 10
+            region: @buttons
+            slot: close
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: false
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    button forget (
+        buttonName: FORGET
+        label: Delete personal data
+        layout {
+            sequence: 20
+            region: @buttons
+            slot: delete
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: false
+            templateOptions: [
+                #DEFAULT#
+                t-Button--danger
+                t-Button--simple
+            ]
+        }
+        behavior {
+            action: submitPage
+            executeValidations: false
+            requiresConfirmation: true
+        }
+        confirmation {
+            message: Delete this customer's name, number, addresses and notes? Order amounts stay for your accounts. This cannot be undone.
+            style: danger
+        }
+        security {
+            authorizationScheme: @kitchen-owner
+        }
+    )
+
+    button save (
+        buttonName: SAVE
+        label: Save
+        layout {
+            sequence: 30
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+        }
+        behavior {
+            action: submitPage
+            databaseAction: update
+        }
+    )
+
+    dynamicAction cancel-dialog (
+        name: Cancel Dialog
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @cancel
+        }
+
+        action cancel (
+            action: cancelDialog
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+
+    process init-form (
+        name: Initialize form
+        type: formInitialization
+        identification {
+            formRegion: @frm
+        }
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+    )
+
+    process process-form (
+        name: Process form
+        type: formAutoRowProcessing
+        identification {
+            formRegion: @frm
+        }
+        execution {
+            sequence: 10
+            point: processing
+        }
+        successMessage {
+            successMessage: Customer saved.
+        }
+        serverSideCondition {
+            type: request=Value
+            value: SAVE
+        }
+    )
+
+    process forget (
+        name: Delete personal data
+        type: executeCode
+        source {
+            plsqlCode: ka_order.forget_customer(to_number(:P56_CUSTOMER_ID));
+        }
+        execution {
+            sequence: 20
+            point: processing
+        }
+        successMessage {
+            successMessage: Personal data deleted.
+        }
+        serverSideCondition {
+            type: request=Value
+            value: FORGET
+        }
+    )
+
+    process close-dialog (
+        name: Close Dialog
+        type: closeDialog
+        execution {
+            sequence: 50
+            point: processing
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: SAVE,FORGET
+        }
+    )
+)

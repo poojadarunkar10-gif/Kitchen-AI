@@ -1,0 +1,70 @@
+page 208 (
+    name: System health
+    alias: SYSTEM-HEALTH
+    title: System health
+    appearance {
+        pageTemplate: @/standard
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+    }
+    security {
+        authorizationScheme: @super-admin
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region head (
+        name: Page Header
+        type: staticContent
+        source {
+            htmlCode: <div class="ka-pagehead"><div><h1 class="ka-pagehead__title">System health</h1><p class="ka-pagehead__sub">Storage, sessions, page speed, errors and background jobs. Check daily during the pilot.</p></div></div>
+        }
+        layout {
+            sequence: 5
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+            cssClasses: ka-head
+        }
+    )
+
+    region health (
+        name: Health
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody: return ka_ops.health_html;
+        }
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+        advanced {
+            htmlDomId: health
+        }
+    )
+
+    button refresh (
+        buttonName: REFRESH
+        label: Refresh
+        layout {
+            sequence: 10
+            region: @head
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            hot: false
+            icon: fa-refresh
+        }
+        behavior {
+            action: submitPage
+            showProcessing: true
+        }
+    )
+)

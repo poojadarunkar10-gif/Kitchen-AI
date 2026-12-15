@@ -1,0 +1,239 @@
+page 73 (
+    name: Feedback
+    alias: FEEDBACK
+    title: Feedback
+    appearance {
+        pageTemplate: @/standard
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+    }
+    javaScript {
+        executeWhenPageLoads: kitchenAI.actInit('fblist', 'ACT');
+    }
+    security {
+        authorizationScheme: @kitchen-user
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region head (
+        name: Page Header
+        type: staticContent
+        source {
+            htmlCode: <div class="ka-pagehead"><div><h1 class="ka-pagehead__title">Feedback</h1><p class="ka-pagehead__sub">Ratings from customers after delivery. Happy customers are shown your Google review link; low ratings come to you first.</p></div></div>
+        }
+        layout {
+            sequence: 5
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+            cssClasses: ka-head
+        }
+    )
+
+    region filters (
+        name: Filters
+        type: staticContent
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--noUI
+            ]
+            cssClasses: ka-toolbar ka-noprint
+        }
+    )
+
+    region summary (
+        name: Summary
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody:
+                ```plsql
+return ka_engage.feedback_summary(ka_engage.range_from(:P73_RANGE, null), ka_engage.range_to(:P73_RANGE, null));
+                ```
+            pageItemsToSubmit: [
+                P73_RANGE
+            ]
+        }
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+        advanced {
+            htmlDomId: summary
+        }
+    )
+
+    region fblist (
+        name: Feedback list
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody:
+                ```plsql
+return ka_engage.feedback_list(ka_engage.range_from(:P73_RANGE, null), ka_engage.range_to(:P73_RANGE, null), nvl(:P73_FILTER, 'ALL'));
+                ```
+            pageItemsToSubmit: [
+                P73_RANGE
+                P73_FILTER
+            ]
+        }
+        layout {
+            sequence: 30
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+        advanced {
+            htmlDomId: fblist
+        }
+    )
+
+    pageItem P73_RANGE (
+        type: radioGroup
+        label {
+            label: Period
+        }
+        layout {
+            sequence: 10
+            region: @filters
+            slot: regionBody
+            columnSpan: 6
+        }
+        appearance {
+            template: @/optional-above
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--radioButtonGroup
+            ]
+            cssClasses: ka-pills
+        }
+        lov {
+            type: sharedComponent
+            lov: @feedback-ranges
+            displayNullValue: false
+        }
+        default {
+            type: static
+            staticValue: 30D
+        }
+    )
+
+    pageItem P73_FILTER (
+        type: radioGroup
+        label {
+            label: Show
+        }
+        layout {
+            sequence: 20
+            region: @filters
+            slot: regionBody
+            startNewRow: false
+            columnSpan: 6
+        }
+        appearance {
+            template: @/optional-above
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--radioButtonGroup
+            ]
+            cssClasses: ka-pills
+        }
+        lov {
+            type: sharedComponent
+            lov: @feedback-filters
+            displayNullValue: false
+        }
+        default {
+            type: static
+            staticValue: ALL
+        }
+    )
+
+    dynamicAction filter-changed (
+        name: Filter changed
+        execution {
+            sequence: 10
+        }
+        when {
+            event: change
+            selectionType: items
+            items: [
+                P73_RANGE
+                P73_FILTER
+            ]
+        }
+
+        action refresh-summary (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @summary
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+        action refresh-list (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @fblist
+            }
+            execution {
+                sequence: 20
+                fireOnInit: false
+            }
+        )
+    )
+
+    process act (
+        name: ACT
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                declare
+                    l_act varchar2(30)  := apex_application.g_x01;
+                    l_id  number        := to_number(apex_application.g_x02);
+                    l_msg varchar2(200);
+
+                begin
+                    if l_act = 'ACK' then
+                        ka_engage.ack_feedback(l_id);
+                        l_msg := 'Marked as handled.';
+                    end if;
+                    apex_json.open_object;
+                    apex_json.write('message', l_msg);
+                    apex_json.close_object;
+                exception
+                    when others then
+                        rollback;
+                        apex_json.open_object;
+                        apex_json.write('error', case when sqlcode between -20999 and -20000
+                                                      then regexp_replace(sqlerrm, '^ORA-20[0-9]{3}: ')
+                                                      else 'Something went wrong. Please refresh and try again.' end);
+                        apex_json.close_object;
+                end;
+                ```
+        }
+        execution {
+            sequence: 10
+            point: ajaxCallback
+        }
+    )
+)

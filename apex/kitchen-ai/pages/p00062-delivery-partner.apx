@@ -1,0 +1,490 @@
+page 62 (
+    name: Delivery Partner
+    alias: DELIVERY-PARTNER
+    title: Delivery Partner
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @/modal-dialog
+        templateOptions: #DEFAULT#
+    }
+    dialog {
+        width: 520
+        chained: false
+    }
+    navigation {
+        cursorFocus: firstItemOnPage
+    }
+    security {
+        authorizationScheme: @kitchen-owner
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region frm (
+        name: Delivery Partner
+        type: form
+        source {
+            type: tableView
+            tableName: KA_V_DELIVERY_PARTNERS
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+
+    region buttons (
+        name: Buttons
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: dialogFooter
+        }
+        appearance {
+            template: @/buttons-container
+        }
+    )
+
+    pageItem P62_PARTNER_ID (
+        type: hidden
+        layout {
+            sequence: 1
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: PARTNER_ID
+            dataType: number
+            primaryKey: true
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P62_NAME (
+        type: textField
+        label {
+            label: Name
+        }
+        layout {
+            sequence: 10
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: NAME
+            dataType: varchar2
+        }
+        validation {
+            valueRequired: true
+            maxLength: 120
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P62_MOBILE (
+        type: textField
+        label {
+            label: Mobile (10 digits)
+        }
+        layout {
+            sequence: 20
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: MOBILE
+            dataType: varchar2
+        }
+        validation {
+            valueRequired: true
+            maxLength: 10
+        }
+        settings {
+            subtype: phone
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P62_ACTIVE (
+        type: switch
+        label {
+            label: Active
+        }
+        layout {
+            sequence: 30
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: ACTIVE
+            dataType: varchar2
+        }
+        default {
+            type: static
+            staticValue: Y
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    region link (
+        name: Delivery link
+        type: staticContent
+        source {
+            htmlCode: <p class="ka-muted">The partner opens this link on their phone to see their orders, call customers and mark deliveries. It works for 30 days. Make a new link if a phone is lost - the old one stops working.</p>
+        }
+        layout {
+            sequence: 15
+            slot: contentBody
+        }
+        appearance {
+            template: @/standard
+            icon: fa-link
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P62_PARTNER_ID
+        }
+    )
+
+    pageItem P62_LINK (
+        type: displayOnly
+        label {
+            label: Link
+        }
+        layout {
+            sequence: 10
+            region: @link
+            slot: regionBody
+        }
+        advanced {
+            cssClasses: ka-linkbox
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P62_SEND_TEXT (
+        type: hidden
+        layout {
+            sequence: 20
+            region: @link
+            slot: regionBody
+        }
+        settings {
+            valueProtected: false
+        }
+    )
+
+    button send-link (
+        buttonName: SEND_LINK
+        label: Send on WhatsApp
+        layout {
+            sequence: 10
+            region: @link
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            icon: fa-send
+            cssClasses: ka-btn-wa
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    button regen (
+        buttonName: REGEN
+        label: New link
+        layout {
+            sequence: 20
+            region: @link
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            icon: fa-refresh
+        }
+        behavior {
+            action: submitPage
+            executeValidations: false
+            requiresConfirmation: true
+        }
+        confirmation {
+            message: Make a new link? The old link stops working straight away.
+            style: warning
+        }
+    )
+
+    dynamicAction send-link (
+        name: Send link
+        execution {
+            sequence: 20
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @send-link
+        }
+
+        action open (
+            action: executeJsCode
+            settings {
+                jsCode: window.open('https://wa.me/91' + apex.item('P62_MOBILE').getValue() + '?text=' + encodeURIComponent(apex.item('P62_SEND_TEXT').getValue()), '_blank', 'noopener');
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+
+    validation mobile (
+        name: Mobile is 10 digits
+        execution {
+            sequence: 10
+        }
+        validation {
+            type: itemMatchesRegexp
+            item: P62_MOBILE
+            regexp: ^[6-9][0-9]{9}$
+        }
+        error {
+            errorMessage: Enter a 10-digit mobile number without +91.
+            associatedItem: @P62_MOBILE
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,SAVE
+        }
+    )
+
+    button cancel (
+        buttonName: CANCEL
+        label: Cancel
+        layout {
+            sequence: 10
+            region: @buttons
+            slot: close
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: false
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    button delete (
+        buttonName: DELETE
+        label: Delete
+        layout {
+            sequence: 20
+            region: @buttons
+            slot: delete
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: false
+            templateOptions: [
+                #DEFAULT#
+                t-Button--danger
+                t-Button--simple
+            ]
+        }
+        behavior {
+            action: submitPage
+            executeValidations: false
+            databaseAction: delete
+            requiresConfirmation: true
+        }
+        confirmation {
+            message: Delete this partner?
+            style: danger
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P62_PARTNER_ID
+        }
+    )
+
+    button save (
+        buttonName: SAVE
+        label: Save
+        layout {
+            sequence: 30
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+        }
+        behavior {
+            action: submitPage
+            databaseAction: update
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P62_PARTNER_ID
+        }
+    )
+
+    button create (
+        buttonName: CREATE
+        label: Add partner
+        layout {
+            sequence: 40
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+        }
+        behavior {
+            action: submitPage
+            databaseAction: insert
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P62_PARTNER_ID
+        }
+    )
+
+    dynamicAction cancel-dialog (
+        name: Cancel Dialog
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @cancel
+        }
+
+        action cancel (
+            action: cancelDialog
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+
+    process init-form (
+        name: Initialize form
+        type: formInitialization
+        identification {
+            formRegion: @frm
+        }
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+    )
+
+    process process-form (
+        name: Process form
+        type: formAutoRowProcessing
+        identification {
+            formRegion: @frm
+        }
+        execution {
+            sequence: 10
+            point: processing
+        }
+        successMessage {
+            successMessage: Delivery partner saved.
+        }
+    )
+
+    process close-dialog (
+        name: Close Dialog
+        type: closeDialog
+        execution {
+            sequence: 50
+            point: processing
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,SAVE,DELETE
+        }
+    )
+
+    process link (
+        name: Load link
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                if :P62_PARTNER_ID is not null then
+                    :P62_LINK := ka_delivery.link_for(to_number(:P62_PARTNER_ID));
+                    :P62_SEND_TEXT := 'Hi ' || :P62_NAME || ', this is your delivery list from ' || :G_KITCHEN_NAME
+                                   || '. Open it when you start deliveries:' || chr(10) || :P62_LINK;
+                end if;
+                ```
+        }
+        execution {
+            sequence: 20
+            point: beforeHeader
+        }
+    )
+
+    process issue (
+        name: Issue link
+        type: executeCode
+        source {
+            plsqlCode: ka_delivery.issue_link(to_number(:P62_PARTNER_ID));
+        }
+        execution {
+            sequence: 20
+            point: processing
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,REGEN
+        }
+        successMessage {
+            successMessage: New delivery link ready.
+        }
+    )
+
+    branch stay (
+        name: Show new link
+        execution {
+            sequence: 10
+            point: afterProcessing
+        }
+        behavior {
+            type: pageOrUrl
+            target: {
+                page: 62
+                items: {
+                    P62_PARTNER_ID: &P62_PARTNER_ID.
+                }
+            }
+        }
+        serverSideCondition {
+            type: request=Value
+            value: REGEN
+        }
+    )
+)

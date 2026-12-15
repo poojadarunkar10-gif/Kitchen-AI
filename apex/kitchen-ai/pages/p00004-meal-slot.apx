@@ -1,0 +1,449 @@
+page 4 (
+    name: Meal Slot
+    alias: MEAL-SLOT
+    title: Meal Slot
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @/modal-dialog
+        templateOptions: #DEFAULT#
+    }
+    dialog {
+        width: 520
+        chained: false
+    }
+    navigation {
+        cursorFocus: firstItemOnPage
+    }
+    security {
+        authorizationScheme: @kitchen-owner
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region frm (
+        name: Meal Slot
+        type: form
+        source {
+            type: tableView
+            tableName: KA_V_SLOTS
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+
+    region buttons (
+        name: Buttons
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: dialogFooter
+        }
+        appearance {
+            template: @/buttons-container
+        }
+    )
+
+    pageItem P4_SLOT_ID (
+        type: hidden
+        layout {
+            sequence: 1
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: SLOT_ID
+            dataType: number
+            primaryKey: true
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P4_NAME (
+        type: textField
+        label {
+            label: Slot name
+        }
+        layout {
+            sequence: 10
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: NAME
+            dataType: varchar2
+        }
+        validation {
+            valueRequired: true
+            maxLength: 40
+        }
+        appearance {
+            template: @/optional-above
+            valuePlaceholder: e.g. Lunch
+        }
+    )
+
+    pageItem P4_ICON (
+        type: radioGroup
+        label {
+            label: Type
+        }
+        layout {
+            sequence: 20
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: ICON
+            dataType: varchar2
+        }
+        lov {
+            type: sharedComponent
+            lov: @slot-icons
+            displayNullValue: false
+        }
+        appearance {
+            template: @/optional-above
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--radioButtonGroup
+            ]
+        }
+    )
+
+    pageItem P4_CUTOFF_TIME (
+        type: selectList
+        label {
+            label: Orders close at
+        }
+        layout {
+            sequence: 30
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: CUTOFF_TIME
+            dataType: varchar2
+        }
+        validation {
+            valueRequired: true
+        }
+        lov {
+            type: sharedComponent
+            lov: @times
+            displayNullValue: false
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P4_DELIVERY_FROM (
+        type: selectList
+        label {
+            label: Delivery from
+        }
+        layout {
+            sequence: 40
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: DELIVERY_FROM
+            dataType: varchar2
+        }
+        validation {
+            valueRequired: true
+        }
+        lov {
+            type: sharedComponent
+            lov: @times
+            displayNullValue: false
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P4_DELIVERY_TO (
+        type: selectList
+        label {
+            label: Delivery until
+        }
+        layout {
+            sequence: 50
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: DELIVERY_TO
+            dataType: varchar2
+        }
+        validation {
+            valueRequired: true
+        }
+        lov {
+            type: sharedComponent
+            lov: @times
+            displayNullValue: false
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P4_SORT_ORDER (
+        type: numberField
+        label {
+            label: Display order
+        }
+        layout {
+            sequence: 60
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: SORT_ORDER
+            dataType: number
+        }
+        validation {
+            valueRequired: true
+        }
+        default {
+            type: static
+            staticValue: 10
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P4_ACTIVE (
+        type: switch
+        label {
+            label: Active
+        }
+        layout {
+            sequence: 70
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: ACTIVE
+            dataType: varchar2
+        }
+        default {
+            type: static
+            staticValue: Y
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    button cancel (
+        buttonName: CANCEL
+        label: Cancel
+        layout {
+            sequence: 10
+            region: @buttons
+            slot: close
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: false
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    button delete (
+        buttonName: DELETE
+        label: Delete
+        layout {
+            sequence: 20
+            region: @buttons
+            slot: delete
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: false
+            templateOptions: [
+                #DEFAULT#
+                t-Button--danger
+                t-Button--simple
+            ]
+        }
+        behavior {
+            action: submitPage
+            executeValidations: false
+            databaseAction: delete
+            requiresConfirmation: true
+        }
+        confirmation {
+            message: Delete this slot?
+            style: danger
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P4_SLOT_ID
+        }
+    )
+
+    button save (
+        buttonName: SAVE
+        label: Save
+        layout {
+            sequence: 30
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+        }
+        behavior {
+            action: submitPage
+            databaseAction: update
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P4_SLOT_ID
+        }
+    )
+
+    button create (
+        buttonName: CREATE
+        label: Add slot
+        layout {
+            sequence: 40
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+        }
+        behavior {
+            action: submitPage
+            databaseAction: insert
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P4_SLOT_ID
+        }
+    )
+
+    dynamicAction cancel-dialog (
+        name: Cancel Dialog
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @cancel
+        }
+
+        action cancel (
+            action: cancelDialog
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+
+    validation delivery-window (
+        name: Delivery window order
+        execution {
+            sequence: 10
+        }
+        validation {
+            type: expression
+            plsqlExpression: :P4_DELIVERY_FROM < :P4_DELIVERY_TO
+        }
+        error {
+            errorMessage: Delivery must end after it starts.
+            associatedItem: @P4_DELIVERY_TO
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,SAVE
+        }
+    )
+
+    validation cutoff-before-delivery (
+        name: Cut-off before delivery
+        execution {
+            sequence: 20
+        }
+        validation {
+            type: expression
+            plsqlExpression: :P4_CUTOFF_TIME <= :P4_DELIVERY_FROM
+        }
+        error {
+            errorMessage: Orders should close before delivery starts.
+            associatedItem: @P4_CUTOFF_TIME
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,SAVE
+        }
+    )
+
+    process init-form (
+        name: Initialize form
+        type: formInitialization
+        identification {
+            formRegion: @frm
+        }
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+    )
+
+    process process-form (
+        name: Process form
+        type: formAutoRowProcessing
+        identification {
+            formRegion: @frm
+        }
+        execution {
+            sequence: 10
+            point: processing
+        }
+        successMessage {
+            successMessage: Slot saved.
+        }
+    )
+
+    process close-dialog (
+        name: Close Dialog
+        type: closeDialog
+        execution {
+            sequence: 50
+            point: processing
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,SAVE,DELETE
+        }
+    )
+)

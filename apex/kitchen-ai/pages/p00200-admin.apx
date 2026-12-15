@@ -1,0 +1,340 @@
+page 200 (
+    name: Platform
+    alias: ADMIN
+    title: Platform
+    appearance {
+        pageTemplate: @/standard
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+    }
+    security {
+        authorizationScheme: @super-admin
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region head (
+        name: Page Header
+        type: staticContent
+        source {
+            htmlCode: <div class="ka-pagehead"><div><h1 class="ka-pagehead__title">Platform</h1><p class="ka-pagehead__sub">Kitchens, payments and renewals across Kitchen AI.</p></div></div>
+        }
+        layout {
+            sequence: 5
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+            cssClasses: ka-head
+        }
+    )
+
+    region summary (
+        name: Summary
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody: return ka_saas.admin_summary;
+        }
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+        advanced {
+            htmlDomId: summary
+        }
+    )
+
+    region verify (
+        name: Payments to check
+        type: classicReport
+        source {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select subscription_id, kitchen_id, kitchen_name, plan_name, amount, pay_method, reference, status_label, created_on,
+                       'Confirm or reject' as action
+                from ka_adm_subscriptions
+                where status = 'TO_VERIFY'
+                order by created_on
+                ```
+        }
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            icon: fa-check-circle
+        }
+        componentAppearance {
+            templateType: theme
+            template: @/standard
+        }
+        messages {
+            whenNoDataFound: Nothing to check.
+        }
+        advanced {
+            htmlDomId: verify
+        }
+
+        column SUBSCRIPTION_ID (
+            type: hidden
+            layout {
+                sequence: 10
+            }
+        )
+
+        column KITCHEN_ID (
+            type: hidden
+            layout {
+                sequence: 20
+            }
+        )
+
+        column KITCHEN_NAME (
+            type: link
+            heading {
+                heading: Kitchen
+            }
+            layout {
+                sequence: 30
+            }
+            link {
+                target: {
+                    page: 202
+                    items: {
+                        P202_KITCHEN_ID: #KITCHEN_ID#
+                    }
+                }
+                linkText: #KITCHEN_NAME#
+            }
+        )
+
+        column PLAN_NAME (
+            type: plainText
+            heading {
+                heading: Plan
+            }
+            layout {
+                sequence: 40
+            }
+        )
+
+        column AMOUNT (
+            type: plainText
+            heading {
+                heading: Amount
+                alignment: end
+            }
+            layout {
+                sequence: 50
+                columnAlignment: end
+            }
+            appearance {
+                formatMask: FML999G999G990D00
+            }
+        )
+
+        column PAY_METHOD (
+            type: plainText
+            heading {
+                heading: Method
+            }
+            layout {
+                sequence: 60
+            }
+        )
+
+        column REFERENCE (
+            type: plainText
+            heading {
+                heading: Reference
+            }
+            layout {
+                sequence: 70
+            }
+        )
+
+        column STATUS_LABEL (
+            type: plainText
+            heading {
+                heading: Status
+            }
+            layout {
+                sequence: 80
+            }
+        )
+
+        column CREATED_ON (
+            type: plainText
+            heading {
+                heading: Requested
+            }
+            layout {
+                sequence: 90
+            }
+            appearance {
+                formatMask: DD-MON-YYYY
+            }
+        )
+
+        column ACTION (
+            type: link
+            heading {
+                heading: Action
+            }
+            layout {
+                sequence: 100
+            }
+            link {
+                target: {
+                    page: 204
+                    items: {
+                        P204_SUBSCRIPTION_ID: #SUBSCRIPTION_ID#
+                    }
+                }
+                linkText: #ACTION#
+            }
+        )
+    )
+
+    region renewals (
+        name: Renewals due (next 7 days or overdue)
+        type: classicReport
+        source {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select kitchen_id, name, plan_name, status_label, valid_till, days_left, mobile
+                from ka_adm_kitchens
+                where status in ('TRIAL', 'ACTIVE', 'GRACE', 'SUSPENDED') and days_left <= 7
+                order by days_left
+                ```
+        }
+        layout {
+            sequence: 30
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            icon: fa-calendar-o
+        }
+        componentAppearance {
+            templateType: theme
+            template: @/standard
+        }
+        messages {
+            whenNoDataFound: No renewals due.
+        }
+        advanced {
+            htmlDomId: renewals
+        }
+
+        column KITCHEN_ID (
+            type: hidden
+            layout {
+                sequence: 10
+            }
+        )
+
+        column NAME (
+            type: link
+            heading {
+                heading: Kitchen
+            }
+            layout {
+                sequence: 20
+            }
+            link {
+                target: {
+                    page: 202
+                    items: {
+                        P202_KITCHEN_ID: #KITCHEN_ID#
+                    }
+                }
+                linkText: #NAME#
+            }
+        )
+
+        column PLAN_NAME (
+            type: plainText
+            heading {
+                heading: Plan
+            }
+            layout {
+                sequence: 30
+            }
+        )
+
+        column STATUS_LABEL (
+            type: plainText
+            heading {
+                heading: Status
+            }
+            layout {
+                sequence: 40
+            }
+        )
+
+        column VALID_TILL (
+            type: plainText
+            heading {
+                heading: Valid till
+            }
+            layout {
+                sequence: 50
+            }
+            appearance {
+                formatMask: DD-MON-YYYY
+            }
+        )
+
+        column DAYS_LEFT (
+            type: plainText
+            heading {
+                heading: Days left
+            }
+            layout {
+                sequence: 60
+            }
+        )
+
+        column MOBILE (
+            type: plainText
+            heading {
+                heading: Mobile
+            }
+            layout {
+                sequence: 70
+            }
+        )
+    )
+
+    dynamicAction dialog-closed (
+        name: Refresh after dialog
+        execution {
+            sequence: 10
+        }
+        when {
+            event: apexafterclosedialog
+            selectionType: jsExpression
+            javaScriptExpression: window
+        }
+
+        action reload (
+            action: submitPage
+            settings {
+                showProcessing: false
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+)

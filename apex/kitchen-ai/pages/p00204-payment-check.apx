@@ -1,0 +1,315 @@
+page 204 (
+    name: Payment
+    alias: PAYMENT-CHECK
+    title: Payment
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @/modal-dialog
+        templateOptions: #DEFAULT#
+    }
+    dialog {
+        width: 560
+        chained: false
+    }
+    navigation {
+        cursorFocus: firstItemOnPage
+    }
+    security {
+        authorizationScheme: @super-admin
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region info (
+        name: Payment
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody:
+                ```plsql
+                declare
+                    l_html clob;
+                begin
+                    for r in (select * from ka_adm_subscriptions where subscription_id = to_number(:P204_SUBSCRIPTION_ID)) loop
+                        l_html := '<dl class="ka-dl">'
+                            || '<dt>Kitchen</dt><dd>' || apex_escape.html(r.kitchen_name) || '</dd>'
+                            || '<dt>Owner</dt><dd>' || apex_escape.html(r.owner_name || ' · ' || r.mobile) || '</dd>'
+                            || '<dt>Plan</dt><dd>' || apex_escape.html(r.plan_name) || '</dd>'
+                            || '<dt>Amount</dt><dd><b>' || to_char(r.amount, 'FML999G999G990D00') || '</b></dd>'
+                            || '<dt>Status</dt><dd>' || apex_escape.html(r.status_label) || '</dd>'
+                            || '<dt>Their reference</dt><dd>' || nvl(apex_escape.html(r.reference), '—') || '</dd>'
+                            || '</dl><p class="ka-muted">Check your bank or UPI app for a credit of exactly this amount before confirming.</p>';
+                    end loop;
+                    return l_html;
+                end;
+                ```
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+
+    region frm (
+        name: Decision
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: contentBody
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+
+    region buttons (
+        name: Buttons
+        type: staticContent
+        layout {
+            sequence: 30
+            slot: dialogFooter
+        }
+        appearance {
+            template: @/buttons-container
+        }
+    )
+
+    pageItem P204_SUBSCRIPTION_ID (
+        type: hidden
+        layout {
+            sequence: 1
+            region: @frm
+            slot: regionBody
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P204_METHOD (
+        type: selectList
+        label {
+            label: Received by
+        }
+        layout {
+            sequence: 10
+            region: @frm
+            slot: regionBody
+        }
+        lov {
+            type: sharedComponent
+            lov: @saas-pay-methods
+            displayNullValue: false
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P204_PAID_ON (
+        type: datePicker
+        label {
+            label: Received on
+        }
+        layout {
+            sequence: 20
+            region: @frm
+            slot: regionBody
+            startNewRow: false
+        }
+        default {
+            type: expression
+            language: plsql
+            plsqlExpression: trunc(sysdate)
+        }
+        appearance {
+            template: @/optional-above
+            formatMask: DD-MON-YYYY
+        }
+    )
+
+    pageItem P204_REF (
+        type: textField
+        label {
+            label: Bank / UPI reference
+        }
+        layout {
+            sequence: 30
+            region: @frm
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P204_REASON (
+        type: textField
+        label {
+            label: Reason (if rejecting)
+        }
+        layout {
+            sequence: 40
+            region: @frm
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+            valuePlaceholder: e.g. No credit found for this amount
+        }
+    )
+
+    button cancel (
+        buttonName: CANCEL
+        label: Cancel
+        layout {
+            sequence: 10
+            region: @buttons
+            slot: close
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: false
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    button reject (
+        buttonName: REJECT
+        label: Not received
+        layout {
+            sequence: 20
+            region: @buttons
+            slot: delete
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: false
+            templateOptions: [
+                #DEFAULT#
+                t-Button--danger
+                t-Button--simple
+            ]
+        }
+        behavior {
+            action: submitPage
+            showProcessing: true
+        }
+    )
+
+    button confirm (
+        buttonName: CONFIRM
+        label: Confirm payment
+        layout {
+            sequence: 30
+            region: @buttons
+            slot: create
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+        }
+        behavior {
+            action: submitPage
+            showProcessing: true
+        }
+    )
+
+    dynamicAction cancel (
+        name: Cancel Dialog
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @cancel
+        }
+
+        action cancel (
+            action: cancelDialog
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+
+    process load (
+        name: Load payment
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                select nvl(pay_method, 'UPI'), reference into :P204_METHOD, :P204_REF
+                  from ka_adm_subscriptions where subscription_id = to_number(:P204_SUBSCRIPTION_ID);
+                ```
+        }
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+    )
+
+    process confirm (
+        name: Confirm payment
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                ka_saas.mark_paid(to_number(:P204_SUBSCRIPTION_ID), :P204_METHOD, :P204_REF, to_date(:P204_PAID_ON, 'DD-MON-YYYY'));
+                ```
+        }
+        execution {
+            sequence: 10
+            point: processing
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CONFIRM
+        }
+        successMessage {
+            successMessage: Payment confirmed. The kitchen is active.
+        }
+    )
+
+    process reject (
+        name: Reject payment
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                ka_saas.reject_payment(to_number(:P204_SUBSCRIPTION_ID), :P204_REASON);
+                ```
+        }
+        execution {
+            sequence: 20
+            point: processing
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: REJECT
+        }
+        successMessage {
+            successMessage: Marked as not received. The owner will see your note.
+        }
+    )
+
+    process close-dialog (
+        name: Close Dialog
+        type: closeDialog
+        execution {
+            sequence: 50
+            point: processing
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CONFIRM,REJECT
+        }
+    )
+)

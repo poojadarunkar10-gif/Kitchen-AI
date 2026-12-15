@@ -1,0 +1,79 @@
+app KITCHEN-AI (
+    name: Kitchen AI
+    version: Release 1.5 - Party orders
+    logo {
+        type: custom
+        customHtml: <span class="ka-logo"><span class="ka-logo__mark" aria-hidden="true">K</span><span class="ka-logo__text">Kitchen<b>AI</b></span></span>
+    }
+    navigation {
+        homeUrl: {
+            page: 1
+        }
+        loginUrl: {
+            page: LOGIN
+        }
+    }
+    navigationMenu {
+        listTemplate: @/side-navigation-menu
+        templateOptions: [
+            #DEFAULT#
+            js-defaultCollapsed
+            js-navCollapsed--hidden
+            t-TreeNav--styleA
+        ]
+        list: @navigation-menu
+    }
+    navigationBar {
+        list: @navigation-bar
+        listTemplate: @/navigation-bar
+        templateOptions: #DEFAULT#
+    }
+    userInterface {
+        currentTheme: @universal-theme
+        globalPage: 0
+        addBuiltWithApexToFooter: false
+        autoDismissSuccessMessages: true
+    }
+    appFormatMasks {
+        date: DD-MON-YYYY
+        timestamp: DS
+        timestampTimeZone: DS
+    }
+    javaScript {
+        fileUrls: #APP_FILES#js/kitchen-ai.js?v=1.6
+    }
+    css {
+        fileUrls: #APP_FILES#css/kitchen-ai.css?v=1.15
+    }
+    authentication {
+        scheme: @kitchen-ai-login
+    }
+    sessionStateProtection {
+        checksumSalt: BE8E26C19CF3511FBFEB1A6F9F79DA741A84B7ED70299369E025F6E56E2FFF65
+    }
+    databaseSession {
+        initPlsqlCode: execute immediate q'[alter session set nls_currency = '₹']';
+    }
+    sessionManagement {
+        maxSessionIdleTime: 28800
+    }
+    progressiveWebApp {
+        enable: true
+        installable: true
+        display: standalone
+        screenOrientation: portrait
+        themeColor: #F2691D
+        backgroundColor: #FBF8F4
+        appDescription: Daily menu to doorstep on WhatsApp for small cloud kitchens.
+        appShortName: Kitchen AI
+    }
+    errorHandling {
+        defaultDisplayLocation: inlineWithFieldAndInNotification
+        errorHandlingFunctionName: ka_error_handler
+    }
+    runtime {
+        friendlyUrls: true
+        allowFeedback: false
+        compatibilityMode: 24.2
+    }
+)

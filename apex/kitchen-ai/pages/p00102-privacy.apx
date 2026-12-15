@@ -1,0 +1,48 @@
+page 102 (
+    name: Privacy Policy
+    alias: PRIVACY
+    title: Privacy Policy
+    appearance {
+        pageTemplate: @/minimal-no-navigation
+        cssClasses: ka-public ka-legalpage
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+    }
+    security {
+        authentication: public
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region brand (
+        name: Brand
+        type: staticContent
+        source {
+            htmlCode: <div class="ka-legal__brand"><a class="ka-logo" href="f?p=&APP_ID.:100:&APP_SESSION."><span class="ka-logo__mark" aria-hidden="true">K</span><span class="ka-logo__text">Kitchen<b>AI</b></span></a></div>
+        }
+        layout {
+            sequence: 5
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+
+    region doc (
+        name: Privacy Policy
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody: return ka_ops.legal_html('PRIVACY') || ka_ops.legal_links;
+        }
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+)

@@ -1,0 +1,193 @@
+page 74 (
+    name: Record Feedback
+    alias: RECORD-FEEDBACK
+    title: Record Feedback
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @/modal-dialog
+        templateOptions: #DEFAULT#
+    }
+    dialog {
+        width: 480
+        chained: false
+    }
+    navigation {
+        cursorFocus: firstItemOnPage
+    }
+    security {
+        authorizationScheme: @kitchen-user
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region frm (
+        name: Feedback
+        type: staticContent
+        source {
+            htmlCode: <p class="ka-muted">Customer told you how it was on a call or on WhatsApp? Save it here so it counts in your feedback reports.</p>
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+
+    region buttons (
+        name: Buttons
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: dialogFooter
+        }
+        appearance {
+            template: @/buttons-container
+        }
+    )
+
+    pageItem P74_ORDER_ID (
+        type: hidden
+        layout {
+            sequence: 1
+            region: @frm
+            slot: regionBody
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P74_RATING (
+        type: radioGroup
+        label {
+            label: Rating
+        }
+        layout {
+            sequence: 10
+            region: @frm
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--radioButtonGroup
+            ]
+            cssClasses: ka-pills ka-stars-pick
+        }
+        lov {
+            type: sharedComponent
+            lov: @ratings
+            displayNullValue: false
+        }
+        validation {
+            valueRequired: true
+        }
+    )
+
+    pageItem P74_COMMENTS (
+        type: textarea
+        label {
+            label: What did they say? (optional)
+        }
+        layout {
+            sequence: 20
+            region: @frm
+            slot: regionBody
+        }
+        validation {
+            maxLength: 1000
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    button cancel (
+        buttonName: CANCEL
+        label: Cancel
+        layout {
+            sequence: 10
+            region: @buttons
+            slot: close
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: false
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    button save (
+        buttonName: SAVE
+        label: Save feedback
+        layout {
+            sequence: 20
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+        }
+        behavior {
+            action: submitPage
+        }
+    )
+
+    dynamicAction cancel-dialog (
+        name: Cancel Dialog
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @cancel
+        }
+
+        action cancel (
+            action: cancelDialog
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+
+    process save (
+        name: Save feedback
+        type: executeCode
+        source {
+            plsqlCode: ka_engage.submit_feedback(to_number(:P74_ORDER_ID), to_number(:P74_RATING), :P74_COMMENTS);
+        }
+        execution {
+            sequence: 10
+            point: processing
+        }
+        serverSideCondition {
+            type: request=Value
+            value: SAVE
+        }
+        successMessage {
+            successMessage: Feedback saved.
+        }
+    )
+
+    process close-dialog (
+        name: Close Dialog
+        type: closeDialog
+        execution {
+            sequence: 50
+            point: processing
+        }
+        serverSideCondition {
+            type: request=Value
+            value: SAVE
+        }
+    )
+)

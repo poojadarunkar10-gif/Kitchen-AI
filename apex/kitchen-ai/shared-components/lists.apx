@@ -1,0 +1,766 @@
+list navigation-menu (
+    name: Navigation Menu
+
+    entry home (
+        label: Today
+        icon {
+            imageIconCssClasses: fa-home
+        }
+        layout {
+            sequence: 10
+        }
+        link {
+            target: {
+                page: 1
+            }
+        }
+        security {
+            authorizationScheme: @kitchen-user
+        }
+    )
+
+    entry orders (
+        label: Orders
+        icon {
+            imageIconCssClasses: fa-receipt
+        }
+        layout {
+            sequence: 11
+        }
+        isCurrent {
+            type: pages
+            pages: [
+                50
+                52
+            ]
+        }
+        link {
+            target: {
+                page: 50
+            }
+        }
+        security {
+            authorizationScheme: @kitchen-user
+        }
+    )
+    entry new-order (
+        label: New Order
+        icon {
+            imageIconCssClasses: fa-cart-plus
+        }
+        layout {
+            sequence: 12
+        }
+        isCurrent {
+            type: pages
+            pages: 51
+        }
+        link {
+            target: {
+                page: 51
+            }
+        }
+        security {
+            authorizationScheme: @kitchen-user
+        }
+    )
+    entry prep (
+        label: Prep List
+        icon {
+            imageIconCssClasses: fa-fire
+        }
+        layout {
+            sequence: 13
+        }
+        isCurrent {
+            type: pages
+            pages: 53
+        }
+        link {
+            target: {
+                page: 53
+            }
+        }
+        security {
+            authorizationScheme: @kitchen-user
+        }
+    )
+    entry packing (
+        label: Packing List
+        icon {
+            imageIconCssClasses: fa-cubes
+        }
+        layout {
+            sequence: 14
+        }
+        isCurrent {
+            type: pages
+            pages: 54
+        }
+        link {
+            target: {
+                page: 54
+            }
+        }
+        security {
+            authorizationScheme: @kitchen-user
+        }
+    )
+    entry deliveries (
+        label: Deliveries
+        icon {
+            imageIconCssClasses: fa-motorcycle
+        }
+        layout {
+            sequence: 15
+        }
+        isCurrent {
+            type: pages
+            pages: [
+                63
+            ]
+        }
+        link {
+            target: {
+                page: 63
+            }
+        }
+        security {
+            authorizationScheme: @kitchen-user
+        }
+    )
+    entry order-payments (
+        label: Payments
+        icon {
+            imageIconCssClasses: fa-wallet
+        }
+        layout {
+            sequence: 16
+        }
+        isCurrent {
+            type: pages
+            pages: [
+                57
+                58
+            ]
+        }
+        link {
+            target: {
+                page: 57
+            }
+        }
+        security {
+            authorizationScheme: @kitchen-user
+        }
+    )
+    entry customers (
+        label: Customers
+        icon {
+            imageIconCssClasses: fa-users
+        }
+        layout {
+            sequence: 17
+        }
+        isCurrent {
+            type: pages
+            pages: [
+                55
+                56
+            ]
+        }
+        link {
+            target: {
+                page: 55
+            }
+        }
+        security {
+            authorizationScheme: @kitchen-user
+        }
+    )
+
+    entry party-orders (
+        label: Party Orders
+        icon {
+            imageIconCssClasses: fa-birthday-cake
+        }
+        layout {
+            sequence: 18
+        }
+        isCurrent {
+            type: pages
+            pages: [
+                75
+                76
+                77
+                78
+            ]
+        }
+        link {
+            target: {
+                page: 75
+            }
+        }
+        security {
+            authorizationScheme: @kitchen-user
+        }
+    )
+
+    entry daily-menu (
+        label: Daily Menu
+        icon {
+            imageIconCssClasses: fa-calendar-check-o
+        }
+        layout {
+            sequence: 20
+        }
+        link {
+            target: {
+                page: 20
+            }
+        }
+        security {
+            authorizationScheme: @kitchen-user
+        }
+    )
+
+    entry share-menu (
+        label: Share Menu
+        icon {
+            imageIconCssClasses: fa-share-alt
+        }
+        layout {
+            sequence: 30
+        }
+        link {
+            target: {
+                page: 22
+            }
+        }
+        security {
+            authorizationScheme: @kitchen-user
+        }
+    )
+
+    entry coupons (
+        label: Coupons
+        icon {
+            imageIconCssClasses: fa-ticket
+        }
+        layout {
+            sequence: 32
+        }
+        isCurrent {
+            type: pages
+            pages: [
+                70
+                71
+            ]
+        }
+        link {
+            target: {
+                page: 70
+            }
+        }
+        security {
+            authorizationScheme: @kitchen-owner
+        }
+    )
+
+    entry feedback (
+        label: Feedback
+        icon {
+            imageIconCssClasses: fa-star-o
+        }
+        layout {
+            sequence: 33
+        }
+        isCurrent {
+            type: pages
+            pages: [
+                73
+            ]
+        }
+        link {
+            target: {
+                page: 73
+            }
+        }
+        security {
+            authorizationScheme: @kitchen-user
+        }
+    )
+
+    entry reports (
+        label: Reports
+        icon {
+            imageIconCssClasses: fa-bar-chart
+        }
+        layout {
+            sequence: 34
+        }
+        isCurrent {
+            type: pages
+            pages: [
+                80
+            ]
+        }
+        link {
+            target: {
+                page: 80
+            }
+        }
+        security {
+            authorizationScheme: @kitchen-owner
+        }
+    )
+    entry menu-items (
+        label: Menu Items
+        icon {
+            imageIconCssClasses: fa-cutlery
+        }
+        layout {
+            sequence: 40
+        }
+        link {
+            target: {
+                page: 10
+            }
+        }
+        security {
+            authorizationScheme: @kitchen-user
+        }
+    )
+
+    entry categories (
+        label: Categories
+        icon {
+            imageIconCssClasses: fa-tags
+        }
+        layout {
+            sequence: 50
+        }
+        link {
+            target: {
+                page: 12
+            }
+        }
+        security {
+            authorizationScheme: @kitchen-user
+        }
+    )
+
+    entry setup (
+        label: Kitchen Setup
+        icon {
+            imageIconCssClasses: fa-wrench
+        }
+        layout {
+            sequence: 60
+        }
+        link {
+            target: {
+                type: url
+                url: #
+            }
+        }
+        security {
+            authorizationScheme: @kitchen-owner
+        }
+    )
+
+    entry profile (
+        label: Kitchen Profile
+        icon {
+            imageIconCssClasses: fa-store
+        }
+        layout {
+            sequence: 10
+            parentEntry: @setup
+        }
+        link {
+            target: {
+                page: 2
+            }
+        }
+        security {
+            authorizationScheme: @kitchen-owner
+        }
+    )
+
+    entry slots (
+        label: Meal Slots
+        icon {
+            imageIconCssClasses: fa-clock-o
+        }
+        layout {
+            sequence: 20
+            parentEntry: @setup
+        }
+        link {
+            target: {
+                page: 3
+            }
+        }
+        security {
+            authorizationScheme: @kitchen-owner
+        }
+    )
+
+    entry areas (
+        label: Delivery Areas
+        icon {
+            imageIconCssClasses: fa-map-marker
+        }
+        layout {
+            sequence: 30
+            parentEntry: @setup
+        }
+        link {
+            target: {
+                page: 5
+            }
+        }
+        security {
+            authorizationScheme: @kitchen-owner
+        }
+    )
+
+    entry partners (
+        label: Delivery Partners
+        icon {
+            imageIconCssClasses: fa-motorcycle
+        }
+        layout {
+            sequence: 35
+            parentEntry: @setup
+        }
+        isCurrent {
+            type: pages
+            pages: [
+                61
+                62
+            ]
+        }
+        link {
+            target: {
+                page: 61
+            }
+        }
+        security {
+            authorizationScheme: @kitchen-owner
+        }
+    )
+    entry payments (
+        label: Payments
+        icon {
+            imageIconCssClasses: fa-credit-card
+        }
+        layout {
+            sequence: 40
+            parentEntry: @setup
+        }
+        link {
+            target: {
+                page: 32
+            }
+        }
+        security {
+            authorizationScheme: @kitchen-owner
+        }
+    )
+
+    entry staff (
+        label: Staff
+        icon {
+            imageIconCssClasses: fa-users
+        }
+        layout {
+            sequence: 50
+            parentEntry: @setup
+        }
+        link {
+            target: {
+                page: 30
+            }
+        }
+        security {
+            authorizationScheme: @kitchen-owner
+        }
+    )
+
+    entry subscription (
+        label: Subscription
+        icon {
+            imageIconCssClasses: fa-credit-card
+        }
+        layout {
+            sequence: 70
+        }
+        isCurrent {
+            type: pages
+            pages: [
+                90
+                91
+            ]
+        }
+        link {
+            target: {
+                page: 90
+            }
+        }
+        security {
+            authorizationScheme: @kitchen-account
+        }
+    )
+
+    entry platform (
+        label: Platform
+        icon {
+            imageIconCssClasses: fa-shield
+        }
+        layout {
+            sequence: 50
+        }
+        isCurrent {
+            type: pages
+            pages: [
+                200
+            ]
+        }
+        link {
+            target: {
+                page: 200
+            }
+        }
+        security {
+            authorizationScheme: @super-admin
+        }
+    )
+
+    entry adm-kitchens (
+        label: Kitchens
+        icon {
+            imageIconCssClasses: fa-store
+        }
+        layout {
+            sequence: 51
+        }
+        isCurrent {
+            type: pages
+            pages: [
+                201
+                202
+            ]
+        }
+        link {
+            target: {
+                page: 201
+            }
+        }
+        security {
+            authorizationScheme: @super-admin
+        }
+    )
+
+    entry adm-payments (
+        label: Subscription Payments
+        icon {
+            imageIconCssClasses: fa-inr
+        }
+        layout {
+            sequence: 53
+        }
+        isCurrent {
+            type: pages
+            pages: [
+                203
+                204
+                91
+            ]
+        }
+        link {
+            target: {
+                page: 203
+            }
+        }
+        security {
+            authorizationScheme: @super-admin
+        }
+    )
+
+    entry adm-plans (
+        label: Plans
+        icon {
+            imageIconCssClasses: fa-ticket
+        }
+        layout {
+            sequence: 54
+        }
+        isCurrent {
+            type: pages
+            pages: [
+                205
+                206
+            ]
+        }
+        link {
+            target: {
+                page: 205
+            }
+        }
+        security {
+            authorizationScheme: @super-admin
+        }
+    )
+
+    entry adm-settings (
+        label: Platform Settings
+        icon {
+            imageIconCssClasses: fa-cog
+        }
+        layout {
+            sequence: 55
+        }
+        isCurrent {
+            type: pages
+            pages: [
+                207
+            ]
+        }
+        link {
+            target: {
+                page: 207
+            }
+        }
+        security {
+            authorizationScheme: @super-admin
+        }
+    )
+
+    entry adm-pilot (
+        label: Pilot
+        icon {
+            imageIconCssClasses: fa-flag
+        }
+        layout {
+            sequence: 52
+        }
+        link {
+            target: {
+                page: 209
+            }
+        }
+        security {
+            authorizationScheme: @super-admin
+        }
+    )
+
+    entry adm-health (
+        label: System Health
+        icon {
+            imageIconCssClasses: fa-heartbeat
+        }
+        layout {
+            sequence: 56
+        }
+        link {
+            target: {
+                page: 208
+            }
+        }
+        security {
+            authorizationScheme: @super-admin
+        }
+    )
+
+    entry adm-audit (
+        label: Audit Log
+        icon {
+            imageIconCssClasses: fa-history
+        }
+        layout {
+            sequence: 57
+        }
+        link {
+            target: {
+                page: 210
+            }
+        }
+        security {
+            authorizationScheme: @super-admin
+        }
+    )
+)
+
+list navigation-bar (
+    name: Navigation Bar
+
+    entry app-user (
+        label: &G_USER_NAME.
+        icon {
+            imageIconCssClasses: fa-user
+        }
+        layout {
+            sequence: 10
+        }
+        link {
+            target: {
+                type: url
+                url: #
+            }
+        }
+        userDefinedAttributes {
+            2: has-username
+        }
+    )
+
+    entry change-password (
+        label: Change Password
+        icon {
+            imageIconCssClasses: fa-key
+        }
+        layout {
+            sequence: 20
+            parentEntry: @app-user
+        }
+        link {
+            target: {
+                page: 40
+            }
+        }
+    )
+
+    entry --- (
+        label: ---
+        layout {
+            sequence: 30
+            parentEntry: @app-user
+        }
+        link {
+            target: {
+                type: url
+                url: separator
+            }
+        }
+    )
+
+    entry sign-out (
+        label: Sign Out
+        icon {
+            imageIconCssClasses: fa-sign-out
+        }
+        layout {
+            sequence: 40
+            parentEntry: @app-user
+        }
+        link {
+            target: {
+                type: url
+                url: &LOGOUT_URL.
+            }
+        }
+        serverSideCondition {
+            type: userIsAuthenticated
+        }
+    )
+)

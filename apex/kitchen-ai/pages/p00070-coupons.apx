@@ -1,0 +1,310 @@
+page 70 (
+    name: Coupons
+    alias: COUPONS
+    title: Coupons
+    appearance {
+        pageTemplate: @/standard
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+    }
+    security {
+        authorizationScheme: @kitchen-owner
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region head (
+        name: Page Header
+        type: staticContent
+        source {
+            htmlCode: <div class="ka-pagehead"><div><h1 class="ka-pagehead__title">Coupons</h1><p class="ka-pagehead__sub">Discount codes for your customers: percent off, flat amount off, or a first-order offer.</p></div></div>
+        }
+        layout {
+            sequence: 5
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+            cssClasses: ka-head
+        }
+    )
+
+    region coupons (
+        name: Coupons
+        type: cards
+        source {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select c.coupon_id,
+                       c.code,
+                       case c.coupon_type
+                            when 'PERCENT' then c.value || '% off' || case when c.max_discount is not null then ' up to Rs ' || c.max_discount end
+                            when 'FLAT' then 'Rs ' || c.value || ' off'
+                            else 'Rs ' || c.value || ' off the first order' end
+                       || case when c.min_order > 0 then ' on Rs ' || c.min_order || '+' end as offer,
+                       to_char(c.valid_from, 'fmDD Mon') || ' - ' || to_char(c.valid_to, 'fmDD Mon YYYY') as validity,
+                       nvl(u.uses, 0) || case when c.limit_total is not null then ' / ' || c.limit_total end as uses_txt,
+                       to_char(nvl(u.disc, 0), 'fm99G99G990') as disc_txt,
+                       case when c.active = 'N' then 'Off'
+                            when trunc(sysdate) < c.valid_from then 'Scheduled'
+                            when trunc(sysdate) > c.valid_to then 'Expired'
+                            when c.limit_total is not null and c.used_count >= c.limit_total then 'Used up'
+                            else 'Active' end as state,
+                       case when c.active = 'N' or trunc(sysdate) > c.valid_to then 'closed'
+                            when trunc(sysdate) < c.valid_from or (c.limit_total is not null and c.used_count >= c.limit_total) then 'warn'
+                            else 'open' end as state_code,
+                       c.valid_to
+                from ka_v_coupons c
+                left join (select cu.coupon_id, count(*) uses, sum(cu.discount) disc
+                             from ka_v_coupon_usage cu
+                             join ka_v_orders o on o.order_id = cu.order_id
+                            where o.status in ('CONFIRMED', 'PREPARING', 'IN_ROUTE', 'DELIVERED')
+                            group by cu.coupon_id) u on u.coupon_id = c.coupon_id
+                ```
+        }
+        orderBy {
+            type: staticValue
+            orderByClause: valid_to desc, code
+        }
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+        componentAppearance {
+            layout: grid
+            gridColumns: 3
+        }
+        card {
+            primaryKeyColumn1: COUPON_ID
+        }
+        title {
+            advancedFormatting: false
+            column: CODE
+        }
+        subtitle {
+            advancedFormatting: false
+            column: OFFER
+        }
+        body {
+            advancedFormatting: true
+            htmlExpression: <div class="ka-meta__row"><span><span class="fa fa-calendar" aria-hidden="true"></span> &VALIDITY.</span><span><span class="fa fa-ticket" aria-hidden="true"></span> Used &USES_TXT.</span><span><span class="fa fa-tag" aria-hidden="true"></span> &#8377;&DISC_TXT. off</span></div>
+        }
+        iconAndBadge {
+            iconSource: initials
+            iconColumn: CODE
+            badgeColumn: STATE
+            badgeCssClasses: ka-status ka-status--&STATE_CODE.
+        }
+        messages {
+            whenNoDataFound: No coupons yet. Create one to bring customers back.
+            noDataFoundIcon: fa-ticket
+        }
+
+        action open (
+            type: fullCard
+            layout {
+                sequence: 10
+            }
+            behavior {
+                type: redirectThisApp
+                target: {
+                    page: 71
+                    items: {
+                        P71_COUPON_ID: &COUPON_ID.
+                    }
+                    clearCache: 71
+                }
+            }
+        )
+    )
+
+    region usage (
+        name: Recent coupon use
+        type: classicReport
+        source {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select o.order_id,
+                       cu.used_on,
+                       c.code,
+                       ka_order.display_no(o.order_no) as order_no,
+                       nvl(cs.name, 'Customer') as customer,
+                       cu.discount,
+                       o.total,
+                       ka_order.status_label(o.status) as status
+                from ka_v_coupon_usage cu
+                join ka_v_coupons c   on c.coupon_id = cu.coupon_id
+                join ka_v_orders o    on o.order_id = cu.order_id
+                join ka_v_customers cs on cs.customer_id = cu.customer_id
+                order by cu.used_on desc
+                fetch first 50 rows only
+                ```
+        }
+        layout {
+            sequence: 30
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            icon: fa-ticket
+        }
+        componentAppearance {
+            templateType: theme
+            template: @/standard
+        }
+        messages {
+            whenNoDataFound: No coupon has been used yet.
+        }
+
+        column ORDER_ID (
+            type: hidden
+            layout {
+                sequence: 10
+            }
+        )
+
+        column USED_ON (
+            type: plainText
+            heading {
+                heading: Used on
+            }
+            layout {
+                sequence: 20
+            }
+            appearance {
+                formatMask: DD-MON HH:MIPM
+            }
+        )
+
+        column CODE (
+            type: plainText
+            heading {
+                heading: Coupon
+            }
+            layout {
+                sequence: 30
+            }
+        )
+
+        column ORDER_NO (
+            type: link
+            heading {
+                heading: Order
+            }
+            layout {
+                sequence: 40
+            }
+            link {
+                target: {
+                    page: 52
+                    items: {
+                        P52_ORDER_ID: #ORDER_ID#
+                    }
+                }
+                linkText: #ORDER_NO#
+            }
+        )
+
+        column CUSTOMER (
+            type: plainText
+            heading {
+                heading: Customer
+            }
+            layout {
+                sequence: 50
+            }
+        )
+
+        column DISCOUNT (
+            type: plainText
+            heading {
+                heading: Discount
+                alignment: end
+            }
+            layout {
+                sequence: 60
+                columnAlignment: end
+            }
+            appearance {
+                formatMask: FML999G999G990D00
+            }
+        )
+
+        column TOTAL (
+            type: plainText
+            heading {
+                heading: Order total
+                alignment: end
+            }
+            layout {
+                sequence: 70
+                columnAlignment: end
+            }
+            appearance {
+                formatMask: FML999G999G990D00
+            }
+        )
+
+        column STATUS (
+            type: plainText
+            heading {
+                heading: Status
+            }
+            layout {
+                sequence: 80
+            }
+        )
+    )
+
+    button add-coupon (
+        buttonName: ADD_COUPON
+        label: New coupon
+        layout {
+            sequence: 10
+            region: @head
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            hot: true
+            icon: fa-plus
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 71
+                clearCache: 71
+            }
+        }
+    )
+
+    dynamicAction refresh-coupons (
+        name: Refresh after dialog
+        execution {
+            sequence: 10
+        }
+        when {
+            event: apexafterclosedialog
+            selectionType: region
+            region: @coupons
+        }
+
+        action refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @coupons
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+)

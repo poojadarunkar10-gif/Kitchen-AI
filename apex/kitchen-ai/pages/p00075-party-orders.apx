@@ -1,0 +1,229 @@
+page 75 (
+    name: Party Orders
+    alias: PARTY-ORDERS
+    title: Party Orders
+    appearance {
+        pageTemplate: @/standard
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+    }
+    security {
+        authorizationScheme: @kitchen-user
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region head (
+        name: Page Header
+        type: staticContent
+        source {
+            htmlCode: <div class="ka-pagehead"><div><h1 class="ka-pagehead__title">Party orders</h1><p class="ka-pagehead__sub">Birthday, pooja, kitty-party and office orders for many guests. Quote on WhatsApp, take an advance, and close the kitchen for regular orders that day if you need to.</p></div></div>
+        }
+        layout {
+            sequence: 5
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+            cssClasses: ka-head
+        }
+    )
+
+    region filters (
+        name: Filters
+        type: staticContent
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--noUI
+            ]
+            cssClasses: ka-toolbar
+        }
+    )
+
+    region parties (
+        name: Parties
+        type: cards
+        source {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select p.party_id,
+                       p.occasion_label || case when p.guests is not null then ', ' || p.guests || ' guests' end as title,
+                       to_char(p.event_date, 'fmDy, DD Mon YYYY') || ', '
+                       || ltrim(to_char(to_date(p.ready_time, 'HH24:MI'), 'HH:MI AM'), '0') as when_txt,
+                       p.contact_name,
+                       p.party_no,
+                       case when p.service_type = 'PICKUP' then 'Pickup' else nvl(p.venue, 'Delivery') end as place,
+                       to_char(p.total, 'fm99G99G99G990') as total_txt,
+                       to_char(greatest(p.balance, 0), 'fm99G99G99G990') as balance_txt,
+                       p.pay_label,
+                       p.dish_count,
+                       case when p.close_mode <> 'NONE' and p.status <> 'CANCELLED'
+                            then '<span class="ka-chip ka-chip--warn"><span class="fa fa-lock" aria-hidden="true"></span> Kitchen closed</span>' end as closed_html,
+                       p.status_label,
+                       case p.status when 'DELIVERED' then 'open' when 'CANCELLED' then 'closed'
+                                     when 'ENQUIRY' then 'warn' when 'QUOTED' then 'warn' else 'open' end as status_code,
+                       case when :P75_SHOW in ('PAST', 'CANCELLED', 'ALL') then -1 else 1 end
+                       * ((p.event_date - date '2000-01-01') * 1440 + to_number(substr(p.ready_time, 1, 2)) * 60
+                          + to_number(substr(p.ready_time, 4, 2))) as sort_key
+                from ka_v_party_list p
+                where case :P75_SHOW
+                          when 'UPCOMING'  then case when p.event_date >= ka_ctx.today and p.status not in ('CANCELLED', 'DELIVERED') then 1 end
+                          when 'ENQUIRY'   then case when p.status in ('ENQUIRY', 'QUOTED') then 1 end
+                          when 'PAST'      then case when p.event_date < ka_ctx.today or p.status = 'DELIVERED' then 1 end
+                          when 'CANCELLED' then case when p.status = 'CANCELLED' then 1 end
+                          else 1 end = 1
+                ```
+            pageItemsToSubmit: [
+                P75_SHOW
+            ]
+        }
+        orderBy {
+            type: staticValue
+            orderByClause: sort_key
+        }
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+        componentAppearance {
+            layout: grid
+            gridColumns: 3
+        }
+        card {
+            primaryKeyColumn1: PARTY_ID
+        }
+        title {
+            advancedFormatting: false
+            column: TITLE
+        }
+        subtitle {
+            advancedFormatting: false
+            column: WHEN_TXT
+        }
+        body {
+            advancedFormatting: true
+            htmlExpression:
+                ```html
+                <div class="ka-meta">
+                  <div class="ka-meta__row"><span><span class="fa fa-user" aria-hidden="true"></span> &CONTACT_NAME.</span><span>&PARTY_NO.</span></div>
+                  <div class="ka-meta__row"><span><span class="fa fa-map-marker" aria-hidden="true"></span> &PLACE.</span></div>
+                  <div class="ka-meta__row"><span><span class="fa fa-cutlery" aria-hidden="true"></span> &DISH_COUNT. dishes</span><span>&#8377;&TOTAL_TXT.</span><span>&PAY_LABEL.</span></div>
+                  <div class="ka-chips">&CLOSED_HTML!RAW.</div>
+                </div>
+                ```
+        }
+        iconAndBadge {
+            iconSource: initials
+            iconColumn: CONTACT_NAME
+            badgeColumn: STATUS_LABEL
+            badgeCssClasses: ka-status ka-status--&STATUS_CODE.
+        }
+        messages {
+            whenNoDataFound: No party orders here. Tap New party order when a customer asks for a birthday or event menu.
+            noDataFoundIcon: fa-birthday-cake
+        }
+
+        action open (
+            type: fullCard
+            layout {
+                sequence: 10
+            }
+            behavior {
+                type: redirectThisApp
+                target: {
+                    page: 77
+                    items: {
+                        P77_PARTY_ID: &PARTY_ID.
+                    }
+                    clearCache: 77
+                }
+            }
+        )
+    )
+
+    pageItem P75_SHOW (
+        type: radioGroup
+        label {
+            label: Show
+        }
+        layout {
+            sequence: 10
+            region: @filters
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--radioButtonGroup
+            ]
+            cssClasses: ka-pills
+        }
+        lov {
+            type: sharedComponent
+            lov: @party-filters
+            displayNullValue: false
+        }
+        default {
+            type: static
+            staticValue: UPCOMING
+        }
+    )
+
+    button add-party (
+        buttonName: ADD_PARTY
+        label: New party order
+        layout {
+            sequence: 10
+            region: @head
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            hot: true
+            icon: fa-plus
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 76
+                clearCache: 76
+            }
+        }
+    )
+
+    dynamicAction filter-changed (
+        name: Filter changed
+        execution {
+            sequence: 10
+        }
+        when {
+            event: change
+            selectionType: items
+            items: P75_SHOW
+        }
+
+        action refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @parties
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+)

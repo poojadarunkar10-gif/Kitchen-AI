@@ -1,0 +1,184 @@
+page 65 (
+    name: My Order
+    alias: MY-ORDER
+    title: Your order
+    appearance {
+        pageTemplate: @/minimal-no-navigation
+        cssClasses: ka-public
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+        warnOnUnsavedChanges: false
+    }
+    security {
+        authentication: public
+        pageAccessProtection: unrestricted
+        formAutoComplete: false
+    }
+
+    region ctx (
+        name: Link
+        type: staticContent
+        layout {
+            sequence: 1
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+
+    region my (
+        name: Order
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody:
+                ```plsql
+begin
+    return ka_engage.public_order(:P65_T);
+exception
+    when others then
+        return '<div class="ka-empty"><span class="fa fa-link" aria-hidden="true"></span><p>'
+            || apex_escape.html(case when sqlcode between -20999 and -20000 then regexp_replace(sqlerrm, '^ORA-20[0-9]{3}: ')
+                                     else 'Something went wrong. Please try again in a minute.' end) || '</p></div>';
+end;
+                ```
+        }
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+        advanced {
+            htmlDomId: my
+        }
+    )
+
+    region rate (
+        name: How was your meal?
+        type: staticContent
+        layout {
+            sequence: 5
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            cssClasses: ka-rate
+            icon: fa-star
+        }
+        serverSideCondition {
+            type: expression
+            language: plsql
+            plsqlExpression: ka_engage.can_rate(:P65_T) = 'Y'
+        }
+    )
+
+    pageItem P65_T (
+        type: hidden
+        layout {
+            sequence: 10
+            region: @ctx
+            slot: regionBody
+        }
+        security {
+            sessionStateProtection: unrestricted
+        }
+    )
+
+    pageItem P65_RATING (
+        type: radioGroup
+        label {
+            label: Your rating
+        }
+        layout {
+            sequence: 10
+            region: @rate
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--radioButtonGroup
+            ]
+            cssClasses: ka-pills ka-stars-pick
+        }
+        lov {
+            type: sharedComponent
+            lov: @ratings
+            displayNullValue: false
+        }
+        validation {
+            valueRequired: true
+        }
+    )
+
+    pageItem P65_COMMENTS (
+        type: textarea
+        label {
+            label: Anything to tell the kitchen? (optional)
+        }
+        layout {
+            sequence: 20
+            region: @rate
+            slot: regionBody
+        }
+        validation {
+            maxLength: 1000
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    button send (
+        buttonName: SEND
+        label: Send feedback
+        layout {
+            sequence: 10
+            region: @rate
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+        }
+        behavior {
+            action: submitPage
+            showProcessing: true
+        }
+    )
+
+    process send (
+        name: Save feedback
+        type: executeCode
+        source {
+            plsqlCode: ka_engage.submit_public_feedback(:P65_T, to_number(:P65_RATING), :P65_COMMENTS);
+        }
+        execution {
+            sequence: 10
+            point: processing
+        }
+        serverSideCondition {
+            type: request=Value
+            value: SEND
+        }
+    )
+
+    branch back (
+        name: Show the order
+        execution {
+            sequence: 10
+            point: afterProcessing
+        }
+        behavior {
+            type: pageOrUrl
+            target: {
+                page: 65
+            }
+        }
+    )
+)

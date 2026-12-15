@@ -1,0 +1,203 @@
+page 205 (
+    name: Plans
+    alias: PLANS
+    title: Plans
+    appearance {
+        pageTemplate: @/standard
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+    }
+    security {
+        authorizationScheme: @super-admin
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region head (
+        name: Page Header
+        type: staticContent
+        source {
+            htmlCode: <div class="ka-pagehead"><div><h1 class="ka-pagehead__title">Plans</h1><p class="ka-pagehead__sub">Prices shown on the landing page and to kitchens renewing.</p></div></div>
+        }
+        layout {
+            sequence: 5
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+            cssClasses: ka-head
+        }
+    )
+
+    region plans (
+        name: Plans
+        type: classicReport
+        source {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select plan_code, name, price, duration_months, new_kitchens_only, active, sort_order, 'Edit' as edit
+                from ka_plans
+                order by sort_order, price
+                ```
+        }
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            icon: fa-ticket
+        }
+        componentAppearance {
+            templateType: theme
+            template: @/standard
+        }
+        messages {
+            whenNoDataFound: No plans.
+        }
+        advanced {
+            htmlDomId: plans
+        }
+
+        column PLAN_CODE (
+            type: plainText
+            heading {
+                heading: Code
+            }
+            layout {
+                sequence: 10
+            }
+        )
+
+        column NAME (
+            type: plainText
+            heading {
+                heading: Name
+            }
+            layout {
+                sequence: 20
+            }
+        )
+
+        column PRICE (
+            type: plainText
+            heading {
+                heading: Price
+                alignment: end
+            }
+            layout {
+                sequence: 30
+                columnAlignment: end
+            }
+            appearance {
+                formatMask: FML999G999G990D00
+            }
+        )
+
+        column DURATION_MONTHS (
+            type: plainText
+            heading {
+                heading: Months
+            }
+            layout {
+                sequence: 40
+            }
+        )
+
+        column NEW_KITCHENS_ONLY (
+            type: plainText
+            heading {
+                heading: New kitchens only
+            }
+            layout {
+                sequence: 50
+            }
+        )
+
+        column ACTIVE (
+            type: plainText
+            heading {
+                heading: Active
+            }
+            layout {
+                sequence: 60
+            }
+        )
+
+        column SORT_ORDER (
+            type: plainText
+            heading {
+                heading: Order
+            }
+            layout {
+                sequence: 70
+            }
+        )
+
+        column EDIT (
+            type: link
+            heading {
+                heading: Edit
+            }
+            layout {
+                sequence: 80
+            }
+            link {
+                target: {
+                    page: 206
+                    items: {
+                        P206_PLAN_CODE: #PLAN_CODE#
+                    }
+                }
+                linkText: <span class="fa fa-edit" aria-label="Edit"></span>
+            }
+        )
+    )
+
+    button add (
+        buttonName: ADD
+        label: Add plan
+        layout {
+            sequence: 10
+            region: @head
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            hot: true
+            icon: fa-plus
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 206
+                clearCache: 206
+            }
+        }
+    )
+
+    dynamicAction dialog-closed (
+        name: Refresh after dialog
+        execution {
+            sequence: 10
+        }
+        when {
+            event: apexafterclosedialog
+            selectionType: jsExpression
+            javaScriptExpression: window
+        }
+
+        action reload (
+            action: submitPage
+            settings {
+                showProcessing: false
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+)

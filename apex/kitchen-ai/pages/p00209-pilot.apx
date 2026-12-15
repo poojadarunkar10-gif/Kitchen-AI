@@ -1,0 +1,306 @@
+page 209 (
+    name: Pilot
+    alias: PILOT
+    title: Pilot
+    appearance {
+        pageTemplate: @/standard
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+    }
+    security {
+        authorizationScheme: @super-admin
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region head (
+        name: Page Header
+        type: staticContent
+        source {
+            htmlCode: <div class="ka-pagehead"><div><h1 class="ka-pagehead__title">Pilot kitchens</h1><p class="ka-pagehead__sub">Setup progress and daily use. Call kitchens that are stuck in setup or have gone quiet.</p></div></div>
+        }
+        layout {
+            sequence: 5
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+            cssClasses: ka-head
+        }
+    )
+
+    region summary (
+        name: Summary
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody: return ka_ops.pilot_summary;
+        }
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+        advanced {
+            htmlDomId: summary
+        }
+    )
+
+    region filters (
+        name: Filters
+        type: staticContent
+        layout {
+            sequence: 15
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+            cssClasses: ka-filters
+        }
+    )
+
+    pageItem P209_FILTER (
+        type: radioGroup
+        layout {
+            sequence: 10
+            region: @filters
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--radioButtonGroup
+            ]
+        }
+        lov {
+            type: sharedComponent
+            lov: @pilot-filters
+            displayNullValue: false
+        }
+        default {
+            type: static
+            staticValue: ALL
+        }
+    )
+
+    region pilot (
+        name: Kitchens
+        type: classicReport
+        source {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select kitchen_id, name, owner_name, mobile, pilot_state,
+                       setup_done || ' / ' || setup_total as setup,
+                       first_order_on, active_days_14, orders_7d, revenue_7d, rating_30d, last_order_day, last_login_on
+                from ka_adm_pilot
+                where :P209_FILTER = 'ALL'
+                   or (:P209_FILTER = 'ATTN' and pilot_state in ('Stuck in setup', 'Gone quiet', 'Paused'))
+                   or (:P209_FILTER = 'DAILY' and pilot_state = 'Running daily')
+                order by case pilot_state when 'Stuck in setup' then 1 when 'Gone quiet' then 2 when 'Setting up' then 3
+                                          when 'Active' then 4 when 'Running daily' then 5 else 6 end, name
+                ```
+            pageItemsToSubmit: [
+                P209_FILTER
+            ]
+        }
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            icon: fa-flag
+        }
+        componentAppearance {
+            templateType: theme
+            template: @/standard
+        }
+        messages {
+            whenNoDataFound: No kitchens in this view.
+        }
+        advanced {
+            htmlDomId: pilot
+        }
+
+        column KITCHEN_ID (
+            type: hidden
+            layout {
+                sequence: 10
+            }
+        )
+
+        column NAME (
+            type: link
+            heading {
+                heading: Kitchen
+            }
+            layout {
+                sequence: 20
+            }
+            link {
+                target: {
+                    page: 202
+                    items: {
+                        P202_KITCHEN_ID: #KITCHEN_ID#
+                    }
+                }
+                linkText: #NAME#
+            }
+        )
+
+        column OWNER_NAME (
+            type: plainText
+            heading {
+                heading: Owner
+            }
+            layout {
+                sequence: 30
+            }
+        )
+
+        column MOBILE (
+            type: plainText
+            heading {
+                heading: Mobile
+            }
+            layout {
+                sequence: 40
+            }
+        )
+
+        column PILOT_STATE (
+            type: plainText
+            heading {
+                heading: State
+            }
+            layout {
+                sequence: 50
+            }
+        )
+
+        column SETUP (
+            type: plainText
+            heading {
+                heading: Setup steps
+            }
+            layout {
+                sequence: 60
+            }
+        )
+
+        column FIRST_ORDER_ON (
+            type: plainText
+            heading {
+                heading: First order
+            }
+            layout {
+                sequence: 70
+            }
+            appearance {
+                formatMask: DD-MON-YYYY
+            }
+        )
+
+        column ACTIVE_DAYS_14 (
+            type: plainText
+            heading {
+                heading: Days with orders (of 14)
+            }
+            layout {
+                sequence: 80
+            }
+        )
+
+        column ORDERS_7D (
+            type: plainText
+            heading {
+                heading: Orders (7 days)
+            }
+            layout {
+                sequence: 90
+            }
+        )
+
+        column REVENUE_7D (
+            type: plainText
+            heading {
+                heading: Sales (7 days)
+                alignment: end
+            }
+            layout {
+                sequence: 100
+                columnAlignment: end
+            }
+            appearance {
+                formatMask: FML999G999G990D00
+            }
+        )
+
+        column RATING_30D (
+            type: plainText
+            heading {
+                heading: Rating (30 days)
+            }
+            layout {
+                sequence: 110
+            }
+        )
+
+        column LAST_ORDER_DAY (
+            type: plainText
+            heading {
+                heading: Last order day
+            }
+            layout {
+                sequence: 120
+            }
+            appearance {
+                formatMask: DD-MON-YYYY
+            }
+        )
+
+        column LAST_LOGIN_ON (
+            type: plainText
+            heading {
+                heading: Last sign-in
+            }
+            layout {
+                sequence: 130
+            }
+            appearance {
+                formatMask: DD-MON-YYYY
+            }
+        )
+    )
+
+    dynamicAction filter (
+        name: Refresh on filter
+        execution {
+            sequence: 10
+        }
+        when {
+            event: change
+            selectionType: items
+            items: [
+                @P209_FILTER
+            ]
+        }
+
+        action refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @pilot
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+)

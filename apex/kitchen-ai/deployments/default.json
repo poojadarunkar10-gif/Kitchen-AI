@@ -1,0 +1,11 @@
+{
+  "workspace": {
+    "name": "CLOUDKITCHEN"
+  },
+  "app": {
+    "id": 26100,
+    "databaseSession": {
+      "parsingSchema": "WKSP_CLOUDKITCHEN"
+    }
+  }
+}

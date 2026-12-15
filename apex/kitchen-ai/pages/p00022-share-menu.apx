@@ -1,0 +1,472 @@
+page 22 (
+    name: Share Menu
+    alias: SHARE-MENU
+    title: Share Menu
+    appearance {
+        pageTemplate: @/standard
+    }
+    security {
+        authorizationScheme: @kitchen-user
+        pageAccessProtection: argumentsMustHaveChecksum
+    }
+
+    region head (
+        name: Page Header
+        type: staticContent
+        source {
+            htmlCode: <div class="ka-pagehead"><div><h1 class="ka-pagehead__title">Share your menu</h1><p class="ka-pagehead__sub">Create a post for each WhatsApp group. Every post gets its own tap-to-order link so you can see which group orders most.</p></div></div>
+        }
+        layout {
+            sequence: 5
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+            cssClasses: ka-head
+        }
+    )
+
+    region create (
+        name: Create a post
+        type: staticContent
+        layout {
+            sequence: 10
+            slot: body
+            columnSpan: 5
+        }
+        appearance {
+            template: @/standard
+            icon: fa-bullhorn
+        }
+    )
+
+    pageItem P22_MENU_DATE (
+        type: datePicker
+        label {
+            label: Menu for
+        }
+        layout {
+            sequence: 10
+            region: @create
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+            formatMask: DD-MON-YYYY
+        }
+        default {
+            type: expression
+            plsqlExpression: to_char(ka_ctx.today, 'DD-MON-YYYY')
+        }
+        validation {
+            valueRequired: true
+        }
+    )
+
+    pageItem P22_SLOT_ID (
+        type: selectList
+        label {
+            label: Slot
+        }
+        layout {
+            sequence: 20
+            region: @create
+            slot: regionBody
+        }
+        lov {
+            type: sharedComponent
+            lov: @slots
+            displayNullValue: true
+            nullDisplayValue: All slots of the day
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P22_POST_TYPE (
+        type: radioGroup
+        label {
+            label: Post
+        }
+        layout {
+            sequence: 30
+            region: @create
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--radioButtonGroup
+            ]
+        }
+        lov {
+            type: sharedComponent
+            lov: @post-types
+            displayNullValue: false
+        }
+        default {
+            type: static
+            staticValue: MENU
+        }
+    )
+
+    pageItem P22_LABEL (
+        type: textField
+        label {
+            label: WhatsApp group
+        }
+        layout {
+            sequence: 40
+            region: @create
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+            valuePlaceholder: e.g. Green Valley residents
+        }
+        validation {
+            valueRequired: true
+            maxLength: 80
+        }
+    )
+
+    pageItem P22_LINK_ID (
+        type: hidden
+        layout {
+            sequence: 50
+            region: @create
+            slot: regionBody
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P22_POST_TEXT (
+        type: hidden
+        layout {
+            sequence: 60
+            region: @create
+            slot: regionBody
+        }
+        settings {
+            valueProtected: false
+        }
+    )
+
+    button create-post (
+        buttonName: CREATE_POST
+        label: Create post
+        layout {
+            sequence: 10
+            region: @create
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            hot: true
+            icon: fa-magic
+        }
+        behavior {
+            action: submitPage
+        }
+    )
+
+    region preview (
+        name: Preview
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody: return ka_ui.wa_preview(:P22_POST_TEXT);
+        }
+        layout {
+            sequence: 20
+            slot: body
+            startNewRow: false
+            columnSpan: 7
+        }
+        appearance {
+            template: @/standard
+            icon: fa-comments
+        }
+    )
+
+    button share-wa (
+        buttonName: SHARE_WA
+        label: Share on WhatsApp
+        layout {
+            sequence: 10
+            region: @preview
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            icon: fa-send
+            cssClasses: ka-btn-wa
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P22_POST_TEXT
+        }
+    )
+
+    button share-native (
+        buttonName: SHARE_NATIVE
+        label: More apps
+        layout {
+            sequence: 20
+            region: @preview
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            icon: fa-share-alt
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P22_POST_TEXT
+        }
+    )
+
+    button copy (
+        buttonName: COPY
+        label: Copy text
+        layout {
+            sequence: 30
+            region: @preview
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            icon: fa-copy
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P22_POST_TEXT
+        }
+    )
+
+    region history (
+        name: Your share links
+        type: cards
+        source {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select l.link_id,
+                       l.label,
+                       l.code,
+                       l.clicks,
+                       l.orders,
+                       l.created_on,
+                       to_char(l.menu_date, 'fmDy, DD Mon') || ' - ' || nvl(s.name, 'All slots')
+                           || case l.post_type when 'LAST_CALL' then ' - Last call' end as subtitle
+                from ka_v_share_links l
+                left join ka_v_slots s
+                    on s.slot_id = l.slot_id
+                ```
+        }
+        orderBy {
+            type: staticValue
+            orderByClause: created_on desc
+        }
+        layout {
+            sequence: 30
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            icon: fa-share-alt
+        }
+        componentAppearance {
+            layout: grid
+            gridColumns: 3
+        }
+        card {
+            primaryKeyColumn1: LINK_ID
+        }
+        title {
+            advancedFormatting: false
+            column: LABEL
+        }
+        subtitle {
+            advancedFormatting: false
+            column: SUBTITLE
+        }
+        body {
+            advancedFormatting: true
+            htmlExpression: <div class="ka-meta__row"><span>Ref <b>&CODE.</b></span><span><b>&ORDERS.</b> orders</span></div>
+        }
+        pagination {
+            type: page
+            showTotalCount: false
+            cardsPerPage: 9
+        }
+        messages {
+            whenNoDataFound: Your shared posts will appear here with the orders each one brings in.
+            noDataFoundIcon: fa-share-alt
+        }
+
+        action share-again (
+            type: button
+            label: Open post
+            layout {
+                position: primary
+                sequence: 10
+            }
+            behavior {
+                type: redirectThisApp
+                target: {
+                    page: 22
+                    items: {
+                        P22_LINK_ID: &LINK_ID.
+                    }
+                    clearCache: 22
+                }
+            }
+            appearance {
+                displayType: textWithIcon
+                icon: fa-send
+            }
+        )
+    )
+
+    dynamicAction share-wa (
+        name: Share on WhatsApp
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @share-wa
+        }
+
+        action open-wa (
+            action: executeJsCode
+            settings {
+                jsCode: kitchenAI.shareWhatsApp('P22_POST_TEXT');
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+
+    dynamicAction share-native (
+        name: Share with other apps
+        execution {
+            sequence: 20
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @share-native
+        }
+
+        action open-share (
+            action: executeJsCode
+            settings {
+                jsCode: kitchenAI.shareNative('P22_POST_TEXT');
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+
+    dynamicAction copy (
+        name: Copy post
+        execution {
+            sequence: 30
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @copy
+        }
+
+        action copy (
+            action: executeJsCode
+            settings {
+                jsCode: kitchenAI.copy('P22_POST_TEXT');
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+
+    process load-post (
+        name: Load post text
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                if :P22_LINK_ID is not null then
+                    :P22_POST_TEXT := ka_share.post_text(to_number(:P22_LINK_ID));
+                else
+                    :P22_POST_TEXT := null;
+                end if;
+                ```
+        }
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+    )
+
+    process create-post (
+        name: Create tracked post
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                :P22_LINK_ID := ka_share.create_link(
+                    p_label     => :P22_LABEL,
+                    p_menu_date => to_date(:P22_MENU_DATE, 'DD-MON-YYYY'),
+                    p_slot_id   => to_number(:P22_SLOT_ID),
+                    p_post_type => :P22_POST_TYPE);
+                ```
+        }
+        execution {
+            sequence: 10
+            point: processing
+        }
+        successMessage {
+            successMessage: Post ready. Tap Share on WhatsApp and pick the group.
+        }
+        serverSideCondition {
+            type: request=Value
+            value: CREATE_POST
+        }
+    )
+
+    branch back (
+        name: Show the post
+        execution {
+            sequence: 10
+            point: afterProcessing
+        }
+        behavior {
+            type: pageOrUrl
+            target: {
+                page: 22
+            }
+        }
+    )
+)

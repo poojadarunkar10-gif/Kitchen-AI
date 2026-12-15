@@ -1,0 +1,161 @@
+page 61 (
+    name: Delivery Partners
+    alias: DELIVERY-PARTNERS
+    title: Delivery Partners
+    appearance {
+        pageTemplate: @/standard
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+    }
+    security {
+        authorizationScheme: @kitchen-owner
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region head (
+        name: Page Header
+        type: staticContent
+        source {
+            htmlCode: <div class="ka-pagehead"><div><h1 class="ka-pagehead__title">Delivery partners</h1><p class="ka-pagehead__sub">People who deliver your orders. Each one gets a private link to their delivery list - no app or login needed.</p></div></div>
+        }
+        layout {
+            sequence: 5
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+            cssClasses: ka-head
+        }
+    )
+
+    region partners (
+        name: Partners
+        type: cards
+        source {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select p.partner_id,
+                       p.name,
+                       '+91 ' || p.mobile as phone,
+                       case when p.active = 'N' then 'Inactive'
+                            when p.token_expires_on is null or p.token_expires_on < sysdate then 'Link expired'
+                            else 'Active' end as state,
+                       case when p.active = 'N' then 'closed'
+                            when p.token_expires_on is null or p.token_expires_on < sysdate then 'warn'
+                            else 'open' end as state_code,
+                       nvl(to_char(p.token_expires_on, 'fmDD Mon'), '-') as link_till,
+                       (select count(*) from ka_v_orders o
+                         where o.partner_id = p.partner_id and o.menu_date = trunc(sysdate)) as today_orders,
+                       (select count(*) from ka_v_orders o
+                         where o.partner_id = p.partner_id and o.status = 'DELIVERED') as delivered
+                from ka_v_delivery_partners p
+                ```
+        }
+        orderBy {
+            type: staticValue
+            orderByClause: name
+        }
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+        componentAppearance {
+            layout: grid
+            gridColumns: 3
+        }
+        card {
+            primaryKeyColumn1: PARTNER_ID
+        }
+        title {
+            advancedFormatting: false
+            column: NAME
+        }
+        subtitle {
+            advancedFormatting: false
+            column: PHONE
+        }
+        body {
+            advancedFormatting: true
+            htmlExpression: <div class="ka-meta__row"><span><span class="fa fa-motorcycle" aria-hidden="true"></span> &TODAY_ORDERS. today</span><span><span class="fa fa-check" aria-hidden="true"></span> &DELIVERED. delivered</span><span><span class="fa fa-link" aria-hidden="true"></span> Link till &LINK_TILL.</span></div>
+        }
+        iconAndBadge {
+            iconSource: initials
+            iconColumn: NAME
+            badgeColumn: STATE
+            badgeCssClasses: ka-status ka-status--&STATE_CODE.
+        }
+        messages {
+            whenNoDataFound: No delivery partners yet. Add the people who deliver for you.
+            noDataFoundIcon: fa-motorcycle
+        }
+
+        action open (
+            type: fullCard
+            layout {
+                sequence: 10
+            }
+            behavior {
+                type: redirectThisApp
+                target: {
+                    page: 62
+                    items: {
+                        P62_PARTNER_ID: &PARTNER_ID.
+                    }
+                    clearCache: 62
+                }
+            }
+        )
+    )
+
+    button add-partner (
+        buttonName: ADD_PARTNER
+        label: Add partner
+        layout {
+            sequence: 10
+            region: @head
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            hot: true
+            icon: fa-plus
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 62
+                clearCache: 62
+            }
+        }
+    )
+
+    dynamicAction refresh-partners (
+        name: Refresh after dialog
+        execution {
+            sequence: 10
+        }
+        when {
+            event: apexafterclosedialog
+            selectionType: region
+            region: @partners
+        }
+
+        action refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @partners
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+)

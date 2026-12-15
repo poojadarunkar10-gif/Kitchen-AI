@@ -1,0 +1,161 @@
+page 55 (
+    name: Customers
+    alias: CUSTOMERS
+    title: Customers
+    appearance {
+        pageTemplate: @/standard
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+    }
+    security {
+        authorizationScheme: @kitchen-user
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region head (
+        name: Page Header
+        type: staticContent
+        source {
+            htmlCode: <div class="ka-pagehead"><div><h1 class="ka-pagehead__title">Customers</h1><p class="ka-pagehead__sub">Everyone who has ordered, with their totals. Tap a customer to see their orders.</p></div></div>
+        }
+        layout {
+            sequence: 5
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+            cssClasses: ka-head
+        }
+    )
+
+    region search (
+        name: Search
+        type: smartFilters
+        source {
+            filteredRegion: @customers
+        }
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+
+        filter P55_SEARCH (
+            type: search
+            layout {
+                sequence: 10
+            }
+        )
+    )
+
+    region customers (
+        name: Customers
+        type: cards
+        source {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select c.customer_id,
+                       nvl(c.name, 'Customer') as name,
+                       '+91 ' || c.wa_phone as phone,
+                       c.total_orders,
+                       c.total_spend,
+                       to_char(c.total_spend, 'fm99G99G990') as spend_txt,
+                       nvl(to_char(c.last_order_date, 'fmDD Mon'), 'never') as last_order,
+                       case when c.opt_in = 'Y' then 'Opted in' else 'No offers' end as opt_label,
+                       case when c.opt_in = 'Y' then 'open' else 'closed' end as opt_code,
+                       c.last_order_date
+                from ka_v_customers c
+                where c.deleted_on is null
+                ```
+        }
+        orderBy {
+            type: staticValue
+            orderByClause: last_order_date desc nulls last, name
+        }
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+        componentAppearance {
+            layout: grid
+            gridColumns: 3
+        }
+        card {
+            primaryKeyColumn1: CUSTOMER_ID
+        }
+        title {
+            advancedFormatting: false
+            column: NAME
+        }
+        subtitle {
+            advancedFormatting: false
+            column: PHONE
+        }
+        body {
+            advancedFormatting: true
+            htmlExpression: <div class="ka-meta__row"><span><span class="fa fa-receipt" aria-hidden="true"></span> &TOTAL_ORDERS. order(s)</span><span><span class="fa fa-wallet" aria-hidden="true"></span> &#8377;&SPEND_TXT.</span><span><span class="fa fa-clock-o" aria-hidden="true"></span> Last: &LAST_ORDER.</span></div>
+        }
+        iconAndBadge {
+            iconSource: initials
+            iconColumn: NAME
+            badgeColumn: OPT_LABEL
+            badgeCssClasses: ka-status ka-status--&OPT_CODE.
+        }
+        pagination {
+            type: scroll
+        }
+        messages {
+            whenNoDataFound: No customers yet. They appear here with their first order.
+            noDataFoundIcon: fa-users
+        }
+
+        action open (
+            type: fullCard
+            layout {
+                sequence: 10
+            }
+            behavior {
+                type: redirectThisApp
+                target: {
+                    page: 56
+                    items: {
+                        P56_CUSTOMER_ID: &CUSTOMER_ID.
+                    }
+                    clearCache: 56
+                }
+            }
+        )
+    )
+
+    dynamicAction refresh-customers (
+        name: Refresh after dialog
+        execution {
+            sequence: 10
+        }
+        when {
+            event: apexafterclosedialog
+            selectionType: region
+            region: @customers
+        }
+
+        action refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @customers
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+)

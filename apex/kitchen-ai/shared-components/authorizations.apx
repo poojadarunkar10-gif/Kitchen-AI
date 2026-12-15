@@ -1,0 +1,69 @@
+authorization kitchen-user (
+    name: Kitchen User
+    type: plSqlFunctionBody
+    settings {
+        plsqlFunctionBody: return :G_KITCHEN_ID is not null and :G_ROLE in ('OWNER', 'STAFF') and nvl(:G_KITCHEN_STATUS, 'X') <> 'SUSPENDED';
+    }
+    error {
+        errorMessage: This page is available to kitchen owners and staff only. If your kitchen is paused, renew it on the Subscription page.
+    }
+    advanced {
+        evaluationType: perPageView
+    }
+)
+
+authorization kitchen-owner (
+    name: Kitchen Owner
+    type: plSqlFunctionBody
+    settings {
+        plsqlFunctionBody: return :G_KITCHEN_ID is not null and :G_ROLE = 'OWNER' and nvl(:G_KITCHEN_STATUS, 'X') <> 'SUSPENDED';
+    }
+    error {
+        errorMessage: Only the kitchen owner can change these settings.
+    }
+    advanced {
+        evaluationType: perPageView
+    }
+)
+
+authorization super-admin (
+    name: Super Admin
+    type: plSqlFunctionBody
+    settings {
+        plsqlFunctionBody: return :G_ROLE = 'SUPER_ADMIN';
+    }
+    error {
+        errorMessage: This page is for Kitchen AI administrators only.
+    }
+    advanced {
+        evaluationType: perSession
+    }
+)
+
+authorization kitchen-account (
+    name: Kitchen Account
+    type: plSqlFunctionBody
+    settings {
+        plsqlFunctionBody: return :G_KITCHEN_ID is not null and :G_ROLE = 'OWNER';
+    }
+    error {
+        errorMessage: Only the kitchen owner can manage the subscription.
+    }
+    advanced {
+        evaluationType: perSession
+    }
+)
+
+authorization owner-or-admin (
+    name: Owner or Admin
+    type: plSqlFunctionBody
+    settings {
+        plsqlFunctionBody: return :G_ROLE = 'SUPER_ADMIN' or (:G_KITCHEN_ID is not null and :G_ROLE = 'OWNER');
+    }
+    error {
+        errorMessage: Only the kitchen owner or a Kitchen AI administrator can open this.
+    }
+    advanced {
+        evaluationType: perSession
+    }
+)

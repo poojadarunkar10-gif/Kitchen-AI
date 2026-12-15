@@ -1,0 +1,1026 @@
+lov boolean (
+    name: BOOLEAN
+    source {
+        location: staticValues
+    }
+
+    entry true (
+        sequence: 1
+        display: Yes
+        return: TRUE
+    )
+
+    entry false (
+        sequence: 2
+        display: No
+        return: FALSE
+    )
+)
+
+lov slots (
+    name: SLOTS
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select s.name as d, s.slot_id as r, s.sort_order
+            from ka_v_slots s
+            where s.active = 'Y'
+            ```
+    }
+    columnMapping {
+        return: R
+        display: D
+        defaultSort: SORT_ORDER
+        sortDirection: ascNullsLast
+    }
+)
+
+lov menu-categories (
+    name: MENU_CATEGORIES
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select c.name as d, c.category_id as r, c.sort_order
+            from ka_v_menu_categories c
+            where c.active = 'Y'
+            ```
+    }
+    columnMapping {
+        return: R
+        display: D
+        defaultSort: SORT_ORDER
+        sortDirection: ascNullsLast
+    }
+)
+
+lov societies (
+    name: SOCIETIES
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select s.name as d, s.society_id as r, s.sort_order
+            from ka_v_societies s
+            ```
+    }
+    columnMapping {
+        return: R
+        display: D
+        defaultSort: SORT_ORDER
+        sortDirection: ascNullsLast
+    }
+)
+
+lov menu-items (
+    name: MENU_ITEMS
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select i.name as d, i.item_id as r, c.name as grp
+            from ka_v_menu_items i
+            join ka_v_menu_categories c
+                on c.category_id = i.category_id
+            where i.active = 'Y'
+            ```
+    }
+    columnMapping {
+        return: R
+        display: D
+        group: GRP
+        defaultSort: D
+        sortDirection: ascNullsLast
+    }
+)
+
+lov veg-flags (
+    name: VEG_FLAGS
+    source {
+        location: staticValues
+    }
+
+    entry veg (
+        sequence: 1
+        display: Veg
+        return: VEG
+    )
+
+    entry egg (
+        sequence: 2
+        display: Egg
+        return: EGG
+    )
+
+    entry nonveg (
+        sequence: 3
+        display: Non-veg
+        return: NONVEG
+    )
+)
+
+lov staff-roles (
+    name: STAFF_ROLES
+    source {
+        location: staticValues
+    }
+
+    entry owner (
+        sequence: 1
+        display: Owner - full access
+        return: OWNER
+    )
+
+    entry staff (
+        sequence: 2
+        display: Staff - orders and menu only
+        return: STAFF
+    )
+)
+
+lov pay-modes (
+    name: PAY_MODES
+    source {
+        location: staticValues
+    }
+
+    entry upi (
+        sequence: 1
+        display: UPI
+        return: UPI
+    )
+
+    entry rzp (
+        sequence: 2
+        display: Razorpay
+        return: RZP
+    )
+
+    entry cod (
+        sequence: 3
+        display: Cash on delivery
+        return: COD
+    )
+)
+
+lov fee-bearers (
+    name: FEE_BEARERS
+    source {
+        location: staticValues
+    }
+
+    entry customer (
+        sequence: 1
+        display: Customer pays the online fee
+        return: CUSTOMER
+    )
+
+    entry kitchen (
+        sequence: 2
+        display: Kitchen absorbs the fee
+        return: KITCHEN
+    )
+)
+
+lov post-types (
+    name: POST_TYPES
+    source {
+        location: staticValues
+    }
+
+    entry menu (
+        sequence: 1
+        display: Menu post
+        return: MENU
+    )
+
+    entry last-call (
+        sequence: 2
+        display: Last call - remaining stock
+        return: LAST_CALL
+    )
+)
+
+lov open-closed (
+    name: OPEN_CLOSED
+    source {
+        location: staticValues
+    }
+
+    entry open (
+        sequence: 1
+        display: Open for orders
+        return: OPEN
+    )
+
+    entry closed (
+        sequence: 2
+        display: Closed
+        return: CLOSED
+    )
+)
+
+lov times (
+    name: TIMES_15MIN
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select ltrim(to_char(trunc(sysdate) + (level - 1) / 96, 'HH:MI AM'), '0') as d,
+                   to_char(trunc(sysdate) + (level - 1) / 96, 'HH24:MI') as r
+            from dual
+            connect by level <= 96
+            ```
+    }
+    columnMapping {
+        return: R
+        display: D
+        defaultSort: R
+        sortDirection: ascNullsLast
+    }
+)
+
+lov slot-icons (
+    name: SLOT_ICONS
+    source {
+        location: staticValues
+    }
+
+    entry breakfast (
+        sequence: 1
+        display: Breakfast
+        return: fa-coffee
+    )
+
+    entry lunch (
+        sequence: 2
+        display: Lunch
+        return: fa-sun-o
+    )
+
+    entry snacks (
+        sequence: 3
+        display: Snacks
+        return: fa-bolt
+    )
+
+    entry dinner (
+        sequence: 4
+        display: Dinner
+        return: fa-moon-o
+    )
+
+    entry other (
+        sequence: 5
+        display: Other
+        return: fa-cutlery
+    )
+)
+
+lov buildings (
+    name: BUILDINGS
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select s.name || ' - ' || b.name as d,
+                   b.building_id as r,
+                   lpad(s.sort_order, 4, '0') || s.name || lpad(b.sort_order, 4, '0') || b.name as sort_key
+            from ka_v_buildings b
+            join ka_v_societies s on s.society_id = b.society_id
+            where b.active = 'Y' and s.active = 'Y'
+            ```
+    }
+    columnMapping {
+        return: R
+        display: D
+        defaultSort: SORT_KEY
+        sortDirection: ascNullsLast
+    }
+)
+
+lov enabled-pay-modes (
+    name: ENABLED_PAY_MODES
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select d, r, s
+            from (select 'UPI' as d, 'UPI' as r, 1 as s from ka_v_kitchen_pay_config where upi_enabled = 'Y'
+                  union all
+                  select 'Online (Razorpay)', 'RZP', 2 from ka_v_kitchen_pay_config where rzp_enabled = 'Y'
+                  union all
+                  select 'Cash on delivery', 'COD', 3 from ka_v_kitchen_pay_config where cod_enabled = 'Y')
+            ```
+    }
+    columnMapping {
+        return: R
+        display: D
+        defaultSort: S
+        sortDirection: ascNullsLast
+    }
+)
+
+lov pay-filters (
+    name: PAY_FILTERS
+    source {
+        location: staticValues
+    }
+
+    entry all (
+        sequence: 1
+        display: All
+        return: ALL
+    )
+
+    entry to-verify (
+        sequence: 2
+        display: To verify
+        return: TO_VERIFY
+    )
+
+    entry unpaid (
+        sequence: 3
+        display: Unpaid
+        return: UNPAID
+    )
+
+    entry cod-due (
+        sequence: 4
+        display: Cash due
+        return: COD_DUE
+    )
+
+    entry paid (
+        sequence: 5
+        display: Paid
+        return: PAID
+    )
+)
+
+lov share-links-recent (
+    name: SHARE_LINKS_RECENT
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select l.label || ' (' || l.code || ')' as d, l.link_id as r, l.created_on
+            from ka_v_share_links l
+            where l.created_on >= ka_ctx.today - 7
+            ```
+    }
+    columnMapping {
+        return: R
+        display: D
+        defaultSort: CREATED_ON
+        sortDirection: descNullsLast
+    }
+)
+
+lov partners (
+    name: PARTNERS
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select p.name as d, p.partner_id as r
+            from ka_v_delivery_partners p
+            where p.active = 'Y'
+            ```
+    }
+    columnMapping {
+        return: R
+        display: D
+        defaultSort: D
+        sortDirection: ascNullsLast
+    }
+)
+
+lov coupon-types (
+    name: COUPON_TYPES
+    source {
+        location: staticValues
+    }
+
+    entry vpercent (
+        sequence: 1
+        display: Percent off
+        return: PERCENT
+    )
+
+    entry vflat (
+        sequence: 2
+        display: Flat amount off
+        return: FLAT
+    )
+
+    entry vfirst-order (
+        sequence: 3
+        display: First order
+        return: FIRST_ORDER
+    )
+)
+
+lov ratings (
+    name: RATINGS
+    source {
+        location: staticValues
+    }
+
+    entry v1 (
+        sequence: 1
+        display: 1 ★
+        return: 1
+    )
+
+    entry v2 (
+        sequence: 2
+        display: 2 ★
+        return: 2
+    )
+
+    entry v3 (
+        sequence: 3
+        display: 3 ★
+        return: 3
+    )
+
+    entry v4 (
+        sequence: 4
+        display: 4 ★
+        return: 4
+    )
+
+    entry v5 (
+        sequence: 5
+        display: 5 ★
+        return: 5
+    )
+)
+
+lov feedback-filters (
+    name: FEEDBACK_FILTERS
+    source {
+        location: staticValues
+    }
+
+    entry vall (
+        sequence: 1
+        display: All
+        return: ALL
+    )
+
+    entry vopen (
+        sequence: 2
+        display: To handle
+        return: OPEN
+    )
+
+    entry vlow (
+        sequence: 3
+        display: Low (1-3)
+        return: LOW
+    )
+
+    entry vhigh (
+        sequence: 4
+        display: Happy (4-5)
+        return: HIGH
+    )
+)
+
+lov report-ranges (
+    name: REPORT_RANGES
+    source {
+        location: staticValues
+    }
+
+    entry vtoday (
+        sequence: 1
+        display: Today
+        return: TODAY
+    )
+
+    entry v7d (
+        sequence: 2
+        display: 7 days
+        return: 7D
+    )
+
+    entry v30d (
+        sequence: 3
+        display: 30 days
+        return: 30D
+    )
+
+    entry vmonth (
+        sequence: 4
+        display: This month
+        return: MONTH
+    )
+
+    entry vyear (
+        sequence: 5
+        display: This year
+        return: YEAR
+    )
+
+    entry vcustom (
+        sequence: 6
+        display: Custom
+        return: CUSTOM
+    )
+)
+
+lov feedback-ranges (
+    name: FEEDBACK_RANGES
+    source {
+        location: staticValues
+    }
+
+    entry v7d (
+        sequence: 1
+        display: 7 days
+        return: 7D
+    )
+
+    entry v30d (
+        sequence: 2
+        display: 30 days
+        return: 30D
+    )
+
+    entry vmonth (
+        sequence: 3
+        display: This month
+        return: MONTH
+    )
+
+    entry vyear (
+        sequence: 4
+        display: This year
+        return: YEAR
+    )
+)
+
+lov saas-pay-methods (
+    name: SAAS_PAY_METHODS
+    source {
+        location: staticValues
+    }
+
+    entry vupi (
+        sequence: 1
+        display: UPI
+        return: UPI
+    )
+
+    entry vbank (
+        sequence: 2
+        display: Bank transfer
+        return: BANK
+    )
+
+    entry vcash (
+        sequence: 3
+        display: Cash
+        return: CASH
+    )
+
+    entry vrazorpay (
+        sequence: 4
+        display: Razorpay
+        return: RAZORPAY
+    )
+)
+
+lov sub-filters (
+    name: SUB_FILTERS
+    source {
+        location: staticValues
+    }
+
+    entry vto-verify (
+        sequence: 1
+        display: To check
+        return: TO_VERIFY
+    )
+
+    entry vpending (
+        sequence: 2
+        display: Not paid
+        return: PENDING
+    )
+
+    entry vpaid (
+        sequence: 3
+        display: Paid
+        return: PAID
+    )
+
+    entry vall (
+        sequence: 4
+        display: All
+        return: ALL
+    )
+)
+
+lov plans-public (
+    name: PLANS_PUBLIC
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select p.name || '  ·  ₹' || to_char(p.price, 'fm99G990') || case p.duration_months when 12 then ' / year' when 3 then ' / quarter' else ' / ' || p.duration_months || ' months' end as d,
+                   p.plan_code as r, p.sort_order as s
+            from ka_plans p
+            where p.active = 'Y'
+            ```
+    }
+    columnMapping {
+        return: R
+        display: D
+        defaultSort: S
+        sortDirection: ascNullsLast
+    }
+)
+
+lov plans-renew (
+    name: PLANS_RENEW
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select p.name || ' - Rs ' || to_char(p.price, 'fm99G990') || case p.duration_months when 12 then ' a year' when 3 then ' a quarter' else ' for ' || p.duration_months || ' months' end as d,
+                   p.plan_code as r, p.sort_order as s
+            from ka_plans p
+            where p.active = 'Y'
+              and (p.new_kitchens_only = 'N'
+                   or not exists (select 1 from ka_v_kitchen_subscriptions s where s.status = 'PAID'))
+            ```
+    }
+    columnMapping {
+        return: R
+        display: D
+        defaultSort: S
+        sortDirection: ascNullsLast
+    }
+)
+
+lov plans-all (
+    name: PLANS_ALL
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select p.name || ' - Rs ' || to_char(p.price, 'fm99G990') as d, p.plan_code as r, p.sort_order as s
+            from ka_plans p
+            ```
+    }
+    columnMapping {
+        return: R
+        display: D
+        defaultSort: S
+        sortDirection: ascNullsLast
+    }
+)
+
+lov adm-kitchens (
+    name: ADM_KITCHENS
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select name as d, kitchen_id as r, name as s
+            from ka_kitchens
+            ```
+    }
+    columnMapping {
+        return: R
+        display: D
+        defaultSort: S
+        sortDirection: ascNullsLast
+    }
+)
+
+lov audit-entities (
+    name: AUDIT_ENTITIES
+    source {
+        location: staticValues
+    }
+
+    entry vpayment (
+        sequence: 1
+        display: Payments
+        return: PAYMENT
+    )
+
+    entry vrefund (
+        sequence: 2
+        display: Refunds
+        return: REFUND
+    )
+
+    entry vpay-config (
+        sequence: 3
+        display: Payment settings
+        return: PAY_CONFIG
+    )
+
+    entry vsubscription (
+        sequence: 4
+        display: Subscriptions
+        return: SUBSCRIPTION
+    )
+
+    entry vkitchen (
+        sequence: 5
+        display: Kitchen account
+        return: KITCHEN
+    )
+
+    entry vsetting (
+        sequence: 6
+        display: Platform settings
+        return: SETTING
+    )
+
+    entry vplan (
+        sequence: 7
+        display: Plans
+        return: PLAN
+    )
+
+    entry vuser (
+        sequence: 8
+        display: Staff and passwords
+        return: USER
+    )
+
+    entry vcustomer (
+        sequence: 9
+        display: Customers
+        return: CUSTOMER
+    )
+)
+
+lov audit-days (
+    name: AUDIT_DAYS
+    source {
+        location: staticValues
+    }
+
+    entry v1 (
+        sequence: 1
+        display: Today
+        return: 1
+    )
+
+    entry v7 (
+        sequence: 2
+        display: 7 days
+        return: 7
+    )
+
+    entry v30 (
+        sequence: 3
+        display: 30 days
+        return: 30
+    )
+
+    entry v90 (
+        sequence: 4
+        display: 90 days
+        return: 90
+    )
+)
+
+lov pilot-filters (
+    name: PILOT_FILTERS
+    source {
+        location: staticValues
+    }
+
+    entry vall (
+        sequence: 1
+        display: All
+        return: ALL
+    )
+
+    entry vattn (
+        sequence: 2
+        display: Needs attention
+        return: ATTN
+    )
+
+    entry vdaily (
+        sequence: 3
+        display: Running daily
+        return: DAILY
+    )
+)
+
+lov party-occasions (
+    name: PARTY_OCCASIONS
+    source {
+        location: staticValues
+    }
+
+    entry vbirthday (
+        sequence: 1
+        display: Birthday
+        return: BIRTHDAY
+    )
+
+    entry vanniversary (
+        sequence: 2
+        display: Anniversary
+        return: ANNIVERSARY
+    )
+
+    entry vkitty (
+        sequence: 3
+        display: Kitty party
+        return: KITTY
+    )
+
+    entry vpooja (
+        sequence: 4
+        display: Pooja / function
+        return: POOJA
+    )
+
+    entry voffice (
+        sequence: 5
+        display: Office order
+        return: OFFICE
+    )
+
+    entry vwedding (
+        sequence: 6
+        display: Wedding / engagement
+        return: WEDDING
+    )
+
+    entry vother (
+        sequence: 7
+        display: Other
+        return: OTHER
+    )
+)
+
+lov party-service (
+    name: PARTY_SERVICE
+    source {
+        location: staticValues
+    }
+
+    entry vdelivery (
+        sequence: 1
+        display: Delivery
+        return: DELIVERY
+    )
+
+    entry vpickup (
+        sequence: 2
+        display: Pickup
+        return: PICKUP
+    )
+)
+
+lov party-close-modes (
+    name: PARTY_CLOSE_MODES
+    source {
+        location: staticValues
+    }
+
+    entry vnone (
+        sequence: 1
+        display: Stay open
+        return: NONE
+    )
+
+    entry vday (
+        sequence: 2
+        display: Close whole day
+        return: DAY
+    )
+
+    entry vslot (
+        sequence: 3
+        display: Close one slot
+        return: SLOT
+    )
+)
+
+lov party-units (
+    name: PARTY_UNITS
+    source {
+        location: staticValues
+    }
+
+    entry vplate (
+        sequence: 1
+        display: Plates
+        return: PLATE
+    )
+
+    entry vkg (
+        sequence: 2
+        display: Kg
+        return: KG
+    )
+
+    entry vpiece (
+        sequence: 3
+        display: Pieces
+        return: PIECE
+    )
+
+    entry vlitre (
+        sequence: 4
+        display: Litres
+        return: LITRE
+    )
+
+    entry vportion (
+        sequence: 5
+        display: Portions
+        return: PORTION
+    )
+
+    entry vbox (
+        sequence: 6
+        display: Boxes
+        return: BOX
+    )
+)
+
+lov party-pay-modes (
+    name: PARTY_PAY_MODES
+    source {
+        location: staticValues
+    }
+
+    entry vupi (
+        sequence: 1
+        display: UPI
+        return: UPI
+    )
+
+    entry vcash (
+        sequence: 2
+        display: Cash
+        return: CASH
+    )
+
+    entry vbank (
+        sequence: 3
+        display: Bank transfer
+        return: BANK
+    )
+
+    entry vother (
+        sequence: 4
+        display: Other
+        return: OTHER
+    )
+)
+
+lov party-filters (
+    name: PARTY_FILTERS
+    source {
+        location: staticValues
+    }
+
+    entry vupcoming (
+        sequence: 1
+        display: Upcoming
+        return: UPCOMING
+    )
+
+    entry venquiry (
+        sequence: 2
+        display: Enquiries and quotes
+        return: ENQUIRY
+    )
+
+    entry vpast (
+        sequence: 3
+        display: Past
+        return: PAST
+    )
+
+    entry vcancelled (
+        sequence: 4
+        display: Cancelled
+        return: CANCELLED
+    )
+
+    entry vall (
+        sequence: 5
+        display: All
+        return: ALL
+    )
+)

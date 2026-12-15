@@ -1,0 +1,48 @@
+appItem G_KITCHEN_ID (
+    scope: app
+    security {
+        sessionStateProtection: restricted
+    }
+)
+
+appItem G_USER_ID (
+    scope: app
+    security {
+        sessionStateProtection: restricted
+    }
+)
+
+appItem G_ROLE (
+    scope: app
+    security {
+        sessionStateProtection: restricted
+    }
+)
+
+appItem G_USER_NAME (
+    scope: app
+    security {
+        sessionStateProtection: restricted
+    }
+)
+
+appItem G_KITCHEN_NAME (
+    scope: app
+    security {
+        sessionStateProtection: restricted
+    }
+)
+
+appItem G_MUST_CHANGE_PWD (
+    scope: app
+    security {
+        sessionStateProtection: restricted
+    }
+)
+
+appItem G_KITCHEN_STATUS (
+    scope: app
+    security {
+        sessionStateProtection: restricted
+    }
+)

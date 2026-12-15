@@ -1,0 +1,277 @@
+page 203 (
+    name: Subscription payments
+    alias: PAYMENTS-ADMIN
+    title: Subscription payments
+    appearance {
+        pageTemplate: @/standard
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+    }
+    security {
+        authorizationScheme: @super-admin
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region head (
+        name: Page Header
+        type: staticContent
+        source {
+            htmlCode: <div class="ka-pagehead"><div><h1 class="ka-pagehead__title">Subscription payments</h1><p class="ka-pagehead__sub">Confirm UPI and bank payments, and find invoices.</p></div></div>
+        }
+        layout {
+            sequence: 5
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+            cssClasses: ka-head
+        }
+    )
+
+    region filters (
+        name: Filters
+        type: staticContent
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+            cssClasses: ka-filters
+        }
+    )
+
+    pageItem P203_FILTER (
+        type: radioGroup
+        layout {
+            sequence: 10
+            region: @filters
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--radioButtonGroup
+            ]
+        }
+        lov {
+            type: sharedComponent
+            lov: @sub-filters
+            displayNullValue: false
+        }
+        default {
+            type: static
+            staticValue: TO_VERIFY
+        }
+    )
+
+    region payments (
+        name: Payments
+        type: classicReport
+        source {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select subscription_id, kitchen_id, kitchen_name, plan_name, amount, pay_method, reference, status_label, created_on,
+                       case when status in ('TO_VERIFY', 'PENDING') then 'Confirm or reject'
+                            when status = 'PAID' then invoice_no end as action
+                from ka_adm_subscriptions
+                where :P203_FILTER = 'ALL' or status = :P203_FILTER
+                order by created_on desc
+                ```
+            pageItemsToSubmit: [
+                P203_FILTER
+            ]
+        }
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            icon: fa-inr
+        }
+        componentAppearance {
+            templateType: theme
+            template: @/standard
+        }
+        messages {
+            whenNoDataFound: No payments in this view.
+        }
+        advanced {
+            htmlDomId: payments
+        }
+
+        column SUBSCRIPTION_ID (
+            type: hidden
+            layout {
+                sequence: 10
+            }
+        )
+
+        column KITCHEN_ID (
+            type: hidden
+            layout {
+                sequence: 20
+            }
+        )
+
+        column KITCHEN_NAME (
+            type: link
+            heading {
+                heading: Kitchen
+            }
+            layout {
+                sequence: 30
+            }
+            link {
+                target: {
+                    page: 202
+                    items: {
+                        P202_KITCHEN_ID: #KITCHEN_ID#
+                    }
+                }
+                linkText: #KITCHEN_NAME#
+            }
+        )
+
+        column PLAN_NAME (
+            type: plainText
+            heading {
+                heading: Plan
+            }
+            layout {
+                sequence: 40
+            }
+        )
+
+        column AMOUNT (
+            type: plainText
+            heading {
+                heading: Amount
+                alignment: end
+            }
+            layout {
+                sequence: 50
+                columnAlignment: end
+            }
+            appearance {
+                formatMask: FML999G999G990D00
+            }
+        )
+
+        column PAY_METHOD (
+            type: plainText
+            heading {
+                heading: Method
+            }
+            layout {
+                sequence: 60
+            }
+        )
+
+        column REFERENCE (
+            type: plainText
+            heading {
+                heading: Reference
+            }
+            layout {
+                sequence: 70
+            }
+        )
+
+        column STATUS_LABEL (
+            type: plainText
+            heading {
+                heading: Status
+            }
+            layout {
+                sequence: 80
+            }
+        )
+
+        column CREATED_ON (
+            type: plainText
+            heading {
+                heading: Requested
+            }
+            layout {
+                sequence: 90
+            }
+            appearance {
+                formatMask: DD-MON-YYYY
+            }
+        )
+
+        column ACTION (
+            type: link
+            heading {
+                heading: Action
+            }
+            layout {
+                sequence: 100
+            }
+            link {
+                target: {
+                    page: 204
+                    items: {
+                        P204_SUBSCRIPTION_ID: #SUBSCRIPTION_ID#
+                    }
+                }
+                linkText: #ACTION#
+            }
+        )
+    )
+
+    dynamicAction filter (
+        name: Refresh on filter
+        execution {
+            sequence: 10
+        }
+        when {
+            event: change
+            selectionType: items
+            items: [
+                @P203_FILTER
+            ]
+        }
+
+        action refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @payments
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+
+    dynamicAction dialog-closed2 (
+        name: Refresh after dialog
+        execution {
+            sequence: 20
+        }
+        when {
+            event: apexafterclosedialog
+            selectionType: jsExpression
+            javaScriptExpression: window
+        }
+
+        action reload (
+            action: submitPage
+            settings {
+                showProcessing: false
+            }
+            execution {
+                sequence: 20
+                fireOnInit: false
+            }
+        )
+    )
+)

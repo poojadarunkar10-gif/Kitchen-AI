@@ -1,0 +1,658 @@
+page 51 (
+    name: New Order
+    alias: NEW-ORDER
+    title: New Order
+    appearance {
+        pageTemplate: @/standard
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+        warnOnUnsavedChanges: false
+    }
+    javaScript {
+        executeWhenPageLoads: kitchenAI.cartInit('P51_ITEMS');
+    }
+    security {
+        authorizationScheme: @kitchen-user
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region head (
+        name: Page Header
+        type: staticContent
+        source {
+            htmlCode: <div class="ka-pagehead"><div><h1 class="ka-pagehead__title">New order</h1><p class="ka-pagehead__sub">For orders taken by phone or chat. Stock and cut-off are checked when you place it.</p></div></div>
+        }
+        layout {
+            sequence: 5
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+            cssClasses: ka-head
+        }
+    )
+
+    region when (
+        name: When
+        type: staticContent
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--noUI
+            ]
+            cssClasses: ka-toolbar
+        }
+    )
+
+    region dishes (
+        name: Dishes
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody: return ka_order_ui.menu_picker(to_date(:P51_MENU_DATE, 'DD-MON-YYYY'), to_number(:P51_SLOT_ID));
+            pageItemsToSubmit: [
+                P51_MENU_DATE
+                P51_SLOT_ID
+            ]
+        }
+        layout {
+            sequence: 20
+            slot: body
+            columnSpan: 7
+        }
+        appearance {
+            template: @/standard
+            icon: fa-cutlery
+        }
+    )
+
+    region side (
+        name: Side
+        type: staticContent
+        layout {
+            sequence: 25
+            slot: body
+            startNewRow: false
+            columnSpan: 5
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+    region customer (
+        name: Customer
+        type: staticContent
+        layout {
+            sequence: 30
+            parentRegion: @side
+            slot: subRegions
+        }
+        appearance {
+            template: @/standard
+            icon: fa-user
+        }
+    )
+
+    region checkout (
+        name: Checkout
+        type: staticContent
+        layout {
+            sequence: 40
+            parentRegion: @side
+            slot: subRegions
+        }
+        appearance {
+            template: @/standard
+            icon: fa-wallet
+        }
+    )
+
+    region cartbar (
+        name: Cart
+        type: staticContent
+        source {
+            htmlCode: <div class="ka-cartbar" aria-live="polite"><span class="fa fa-shopping-bag" aria-hidden="true"></span><span class="ka-cartbar__count" id="ka-cart-count">No dishes yet</span><span class="ka-cartbar__total" id="ka-cart-total">&#8377;0</span></div>
+        }
+        layout {
+            sequence: 50
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+
+    pageItem P51_MENU_DATE (
+        type: datePicker
+        label {
+            label: Date
+        }
+        layout {
+            sequence: 10
+            region: @when
+            slot: regionBody
+            columnSpan: 4
+        }
+        appearance {
+            template: @/optional-above
+            formatMask: DD-MON-YYYY
+        }
+        default {
+            type: expression
+            plsqlExpression: to_char(ka_ctx.today, 'DD-MON-YYYY')
+        }
+        validation {
+            valueRequired: true
+        }
+    )
+
+    pageItem P51_SLOT_ID (
+        type: radioGroup
+        label {
+            label: Slot
+        }
+        layout {
+            sequence: 20
+            region: @when
+            slot: regionBody
+            startNewRow: false
+            columnSpan: 8
+        }
+        appearance {
+            template: @/optional-above
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--radioButtonGroup
+            ]
+            cssClasses: ka-pills
+        }
+        validation {
+            valueRequired: true
+        }
+        lov {
+            type: sharedComponent
+            lov: @slots
+            displayNullValue: false
+        }
+        default {
+            type: sqlQuerySingleValue
+            sqlQuerySingleValue:
+                ```sql
+                select s.slot_id
+                from ka_v_slots s
+                where s.active = 'Y'
+                order by case when s.cutoff_time > to_char(ka_ctx.now, 'HH24:MI') then 0 else 1 end, s.sort_order
+                fetch first 1 row only
+                ```
+        }
+    )
+
+    pageItem P51_ITEMS (
+        type: hidden
+        layout {
+            sequence: 30
+            region: @when
+            slot: regionBody
+        }
+        settings {
+            valueProtected: false
+        }
+    )
+
+    pageItem P51_PHONE (
+        type: textField
+        label {
+            label: WhatsApp number
+        }
+        layout {
+            sequence: 10
+            region: @customer
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+            valuePlaceholder: 10-digit mobile
+        }
+        help {
+            inlineHelpText: Returning customers fill in automatically.
+        }
+        validation {
+            valueRequired: true
+            maxLength: 15
+        }
+        settings {
+            subtype: phone
+        }
+    )
+
+    pageItem P51_NAME (
+        type: textField
+        label {
+            label: Name
+        }
+        layout {
+            sequence: 20
+            region: @customer
+            slot: regionBody
+        }
+        validation {
+            valueRequired: true
+            maxLength: 120
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P51_BUILDING_ID (
+        type: selectList
+        label {
+            label: Society and building
+        }
+        layout {
+            sequence: 30
+            region: @customer
+            slot: regionBody
+        }
+        validation {
+            valueRequired: true
+        }
+        lov {
+            type: sharedComponent
+            lov: @buildings
+            displayNullValue: true
+            nullDisplayValue: - Choose -
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P51_FLAT_NO (
+        type: textField
+        label {
+            label: Flat
+        }
+        layout {
+            sequence: 40
+            region: @customer
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+            valuePlaceholder: e.g. 402
+        }
+        validation {
+            valueRequired: true
+            maxLength: 20
+        }
+    )
+
+    pageItem P51_LANDMARK (
+        type: textField
+        label {
+            label: Landmark
+        }
+        layout {
+            sequence: 50
+            region: @customer
+            slot: regionBody
+            startNewRow: false
+        }
+        validation {
+            maxLength: 120
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P51_PAY_MODE (
+        type: radioGroup
+        label {
+            label: Payment
+        }
+        layout {
+            sequence: 10
+            region: @checkout
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--radioButtonGroup
+            ]
+            cssClasses: ka-pills
+        }
+        validation {
+            valueRequired: true
+        }
+        lov {
+            type: sharedComponent
+            lov: @enabled-pay-modes
+            displayNullValue: false
+        }
+        default {
+            type: sqlQuerySingleValue
+            sqlQuerySingleValue: select default_mode from ka_v_kitchen_pay_config
+        }
+    )
+
+    pageItem P51_NOTES (
+        type: textarea
+        label {
+            label: Note for the kitchen
+        }
+        layout {
+            sequence: 20
+            region: @checkout
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+            valuePlaceholder: Less spicy, no onion...
+        }
+        validation {
+            maxLength: 400
+        }
+        settings {
+            autoHeight: true
+        }
+    )
+
+    pageItem P51_COUPON (
+        type: textField
+        label {
+            label: Coupon code
+        }
+        layout {
+            sequence: 15
+            region: @checkout
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+            valuePlaceholder: Optional
+        }
+        validation {
+            maxLength: 20
+        }
+        settings {
+            textCase: upper
+        }
+    )
+
+    pageItem P51_LINK_ID (
+        type: selectList
+        label {
+            label: Came from post
+        }
+        layout {
+            sequence: 30
+            region: @checkout
+            slot: regionBody
+        }
+        lov {
+            type: sharedComponent
+            lov: @share-links-recent
+            displayNullValue: true
+            nullDisplayValue: - Not from a post -
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P51_AFTER_CUTOFF (
+        type: switch
+        label {
+            label: Accept after cut-off
+        }
+        layout {
+            sequence: 40
+            region: @checkout
+            slot: regionBody
+        }
+        default {
+            type: static
+            staticValue: N
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P51_ORDER_ID (
+        type: hidden
+        layout {
+            sequence: 50
+            region: @checkout
+            slot: regionBody
+        }
+    )
+
+    button place (
+        buttonName: PLACE_ORDER
+        label: Place order
+        layout {
+            sequence: 10
+            region: @checkout
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            hot: true
+            icon: fa-check
+        }
+        behavior {
+            action: submitPage
+            showProcessing: true
+        }
+    )
+
+    button board (
+        buttonName: BOARD
+        label: Order board
+        layout {
+            sequence: 10
+            region: @head
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            icon: fa-columns
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 50
+            }
+        }
+    )
+
+    dynamicAction when-changed (
+        name: Date or slot changed
+        execution {
+            sequence: 10
+        }
+        when {
+            event: change
+            selectionType: items
+            items: [
+                P51_MENU_DATE
+                P51_SLOT_ID
+            ]
+        }
+
+        action refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @dishes
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+
+    dynamicAction dishes-refreshed (
+        name: Reset cart after refresh
+        execution {
+            sequence: 20
+        }
+        when {
+            event: apexafterrefresh
+            selectionType: region
+            region: @dishes
+        }
+
+        action sync (
+            action: executeJsCode
+            settings {
+                jsCode: kitchenAI.cartInit('P51_ITEMS');
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+
+    dynamicAction phone-changed (
+        name: Look up customer
+        execution {
+            sequence: 30
+        }
+        when {
+            event: change
+            selectionType: items
+            items: [
+                P51_PHONE
+            ]
+        }
+
+        action lookup (
+            action: executeServerSideCode
+            settings {
+                language: plsql
+                plsqlCode:
+                    ```plsql
+                    declare
+                        l_id number := ka_order.find_customer(:P51_PHONE);
+                    begin
+                        if l_id is not null then
+                            select c.name into :P51_NAME from ka_v_customers c where c.customer_id = l_id;
+                            for a in (select building_id, flat_no, landmark
+                                        from ka_v_customer_addresses
+                                       where customer_id = l_id
+                                       order by case is_default when 'Y' then 0 else 1 end, address_id desc
+                                       fetch first 1 row only) loop
+                                :P51_BUILDING_ID := a.building_id;
+                                :P51_FLAT_NO     := a.flat_no;
+                                :P51_LANDMARK    := a.landmark;
+                            end loop;
+                        end if;
+                    end;
+                    ```
+                itemsToSubmit: [
+                    P51_PHONE
+                ]
+                itemsToReturn: [
+                    P51_NAME
+                    P51_BUILDING_ID
+                    P51_FLAT_NO
+                    P51_LANDMARK
+                ]
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+
+    validation has-dishes (
+        name: At least one dish
+        execution {
+            sequence: 10
+        }
+        validation {
+            type: expression
+            plsqlExpression: nvl(:P51_ITEMS, '[]') <> '[]'
+        }
+        error {
+            errorMessage: Add at least one dish with the + buttons.
+        }
+    )
+
+    process place-order (
+        name: Place order
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                declare
+                    l_customer number;
+                    l_address  number;
+                begin
+                    l_customer := ka_order.upsert_customer(:P51_PHONE, :P51_NAME);
+                    l_address  := ka_order.save_address(l_customer, to_number(:P51_BUILDING_ID), :P51_FLAT_NO, :P51_LANDMARK);
+                    :P51_ORDER_ID := ka_order.place_order(
+                        p_customer_id        => l_customer,
+                        p_address_id         => l_address,
+                        p_menu_date          => to_date(:P51_MENU_DATE, 'DD-MON-YYYY'),
+                        p_slot_id            => to_number(:P51_SLOT_ID),
+                        p_items              => :P51_ITEMS,
+                        p_pay_mode           => :P51_PAY_MODE,
+                        p_notes              => :P51_NOTES,
+                        p_source_link_id     => to_number(:P51_LINK_ID),
+                        p_allow_after_cutoff => nvl(:P51_AFTER_CUTOFF, 'N'),
+                        p_coupon_code        => :P51_COUPON);
+                end;
+                ```
+        }
+        execution {
+            sequence: 10
+            point: processing
+        }
+        successMessage {
+            successMessage: Order placed.
+        }
+        serverSideCondition {
+            type: request=Value
+            value: PLACE_ORDER
+        }
+    )
+
+    branch to-order (
+        name: Open the order
+        execution {
+            sequence: 10
+            point: afterProcessing
+        }
+        behavior {
+            type: pageOrUrl
+            target: {
+                page: 52
+                items: {
+                    P52_ORDER_ID: &P51_ORDER_ID.
+                }
+                clearCache: 52
+            }
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P51_ORDER_ID
+        }
+    )
+)

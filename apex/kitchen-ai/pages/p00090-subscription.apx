@@ -1,0 +1,430 @@
+page 90 (
+    name: Subscription
+    alias: SUBSCRIPTION
+    title: Subscription
+    appearance {
+        pageTemplate: @/standard
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+    }
+    security {
+        authorizationScheme: @kitchen-account
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region head (
+        name: Page Header
+        type: staticContent
+        source {
+            htmlCode: <div class="ka-pagehead"><div><h1 class="ka-pagehead__title">Subscription</h1><p class="ka-pagehead__sub">Your Kitchen AI plan, renewals and invoices.</p></div></div>
+        }
+        layout {
+            sequence: 5
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+            cssClasses: ka-head
+        }
+    )
+
+    region account (
+        name: Account
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody: return ka_saas.account_card;
+        }
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+        advanced {
+            htmlDomId: account
+        }
+    )
+
+    region renew (
+        name: Renew or change plan
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            icon: fa-refresh
+        }
+    )
+
+    region pay (
+        name: Complete your payment
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody: return ka_saas.pay_box(to_number(:P90_SUB_ID));
+        }
+        layout {
+            sequence: 30
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            icon: fa-qrcode
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P90_SUB_ID
+        }
+    )
+
+    region history (
+        name: Payments and invoices
+        type: classicReport
+        source {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select s.subscription_id,
+                       p.name as plan_name,
+                       s.amount,
+                       to_char(s.period_from, 'fmDD Mon YYYY') || ' - ' || to_char(s.period_to, 'fmDD Mon YYYY') as period,
+                       ka_saas.status_label(s.status) as status,
+                       s.reference,
+                       s.paid_on,
+                       case when s.status = 'PAID' then s.invoice_no end as invoice_no
+                from ka_v_kitchen_subscriptions s
+                join ka_plans p on p.plan_code = s.plan_code
+                where s.status <> 'CANCELLED'
+                order by s.created_on desc
+                ```
+        }
+        layout {
+            sequence: 40
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            icon: fa-file-text-o
+        }
+        componentAppearance {
+            templateType: theme
+            template: @/standard
+        }
+        messages {
+            whenNoDataFound: No payments yet.
+        }
+
+        column SUBSCRIPTION_ID (
+            type: hidden
+            layout {
+                sequence: 10
+            }
+        )
+
+        column PLAN_NAME (
+            type: plainText
+            heading {
+                heading: Plan
+            }
+            layout {
+                sequence: 20
+            }
+        )
+
+        column AMOUNT (
+            type: plainText
+            heading {
+                heading: Amount
+                alignment: end
+            }
+            layout {
+                sequence: 30
+                columnAlignment: end
+            }
+            appearance {
+                formatMask: FML999G999G990D00
+            }
+        )
+
+        column PERIOD (
+            type: plainText
+            heading {
+                heading: Period
+            }
+            layout {
+                sequence: 40
+            }
+        )
+
+        column STATUS (
+            type: plainText
+            heading {
+                heading: Status
+            }
+            layout {
+                sequence: 50
+            }
+        )
+
+        column REFERENCE (
+            type: plainText
+            heading {
+                heading: Reference
+            }
+            layout {
+                sequence: 60
+            }
+        )
+
+        column PAID_ON (
+            type: plainText
+            heading {
+                heading: Paid on
+            }
+            layout {
+                sequence: 70
+            }
+            appearance {
+                formatMask: DD-MON-YYYY
+            }
+        )
+
+        column INVOICE_NO (
+            type: link
+            heading {
+                heading: Invoice
+            }
+            layout {
+                sequence: 80
+            }
+            link {
+                target: {
+                    page: 91
+                    items: {
+                        P91_SUBSCRIPTION_ID: #SUBSCRIPTION_ID#
+                    }
+                }
+                linkText: #INVOICE_NO#
+            }
+        )
+    )
+
+    pageItem P90_SUB_ID (
+        type: hidden
+        layout {
+            sequence: 1
+            region: @renew
+            slot: regionBody
+        }
+    )
+
+    pageItem P90_SUB_STATUS (
+        type: hidden
+        layout {
+            sequence: 2
+            region: @renew
+            slot: regionBody
+        }
+    )
+
+    pageItem P90_PLAN (
+        type: radioGroup
+        label {
+            label: Plan
+        }
+        layout {
+            sequence: 10
+            region: @renew
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+            cssClasses: ka-planpick
+        }
+        lov {
+            type: sharedComponent
+            lov: @plans-renew
+            displayNullValue: false
+        }
+    )
+
+    pageItem P90_UPI_LINK (
+        type: qrCode
+        label {
+            label: Scan to pay
+        }
+        layout {
+            sequence: 10
+            region: @pay
+            slot: regionBody
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P90_UPI_LINK
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P90_REF (
+        type: textField
+        label {
+            label: UTR / reference number
+        }
+        layout {
+            sequence: 20
+            region: @pay
+            slot: regionBody
+        }
+        serverSideCondition {
+            type: item=value
+            item: P90_SUB_STATUS
+            value: PENDING
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    button choose (
+        buttonName: CHOOSE
+        label: Continue with this plan
+        layout {
+            sequence: 10
+            region: @renew
+            slot: regionBody
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+        }
+        behavior {
+            action: submitPage
+            showProcessing: true
+        }
+    )
+
+    button pay-now (
+        buttonName: PAY_NOW
+        label: Pay on this phone
+        layout {
+            sequence: 5
+            region: @pay
+            slot: regionBody
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            hot: false
+            icon: fa-mobile
+        }
+        behavior {
+            action: redirectUrl
+            targetUrl: &P90_UPI_LINK.
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P90_UPI_LINK
+        }
+    )
+
+    button submit-ref (
+        buttonName: SUBMIT_REF
+        label: I have paid
+        layout {
+            sequence: 30
+            region: @pay
+            slot: regionBody
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+        }
+        behavior {
+            action: submitPage
+            showProcessing: true
+        }
+        serverSideCondition {
+            type: item=value
+            item: P90_SUB_STATUS
+            value: PENDING
+        }
+    )
+
+    process load (
+        name: Load subscription state
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                :P90_SUB_ID := ka_saas.open_request;
+                :P90_SUB_STATUS := null;
+                :P90_UPI_LINK := null;
+                if :P90_SUB_ID is not null then
+                    select status, plan_code into :P90_SUB_STATUS, :P90_PLAN
+                      from ka_v_kitchen_subscriptions where subscription_id = to_number(:P90_SUB_ID);
+                    if :P90_SUB_STATUS = 'PENDING' then
+                        :P90_UPI_LINK := ka_saas.platform_upi_link(to_number(:P90_SUB_ID));
+                    end if;
+                end if;
+                -- refresh the status kept in the session (a renewal may have been confirmed)
+                apex_util.set_session_state('G_KITCHEN_STATUS', ka_saas.kitchen_status);
+                ```
+        }
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+    )
+
+    process choose (
+        name: Request plan
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                :P90_SUB_ID := ka_saas.request_plan(:P90_PLAN);
+                ```
+        }
+        execution {
+            sequence: 10
+            point: processing
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CHOOSE
+        }
+        successMessage {
+            successMessage: Plan selected. Complete the payment below.
+        }
+    )
+
+    process submit-ref (
+        name: Submit payment reference
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                ka_saas.submit_reference(to_number(:P90_SUB_ID), :P90_REF);
+                :P90_REF := null;
+                ```
+        }
+        execution {
+            sequence: 20
+            point: processing
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: SUBMIT_REF
+        }
+        successMessage {
+            successMessage: Thank you! We will confirm your payment shortly.
+        }
+    )
+)

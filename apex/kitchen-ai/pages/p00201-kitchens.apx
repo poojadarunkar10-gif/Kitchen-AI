@@ -1,0 +1,292 @@
+page 201 (
+    name: Kitchens
+    alias: KITCHENS
+    title: Kitchens
+    appearance {
+        pageTemplate: @/standard
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+    }
+    security {
+        authorizationScheme: @super-admin
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region head (
+        name: Page Header
+        type: staticContent
+        source {
+            htmlCode: <div class="ka-pagehead"><div><h1 class="ka-pagehead__title">Kitchens</h1><p class="ka-pagehead__sub">Every kitchen on the platform, with plan, renewal date and usage.</p></div></div>
+        }
+        layout {
+            sequence: 5
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+            cssClasses: ka-head
+        }
+    )
+
+    region filters (
+        name: Filters
+        type: staticContent
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+            cssClasses: ka-filters
+        }
+    )
+
+    pageItem P201_SEARCH (
+        type: textField
+        label {
+            label: Search
+        }
+        layout {
+            sequence: 10
+            region: @filters
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+            valuePlaceholder: Kitchen, owner, mobile or city
+        }
+    )
+
+    pageItem P201_STATUS (
+        type: selectList
+        label {
+            label: Status
+        }
+        layout {
+            sequence: 20
+            region: @filters
+            slot: regionBody
+            startNewRow: false
+        }
+        lov {
+            type: staticValues
+            staticValues: STATIC:Trial;TRIAL,Active;ACTIVE,Grace period;GRACE,Suspended;SUSPENDED,Cancelled;CANCELLED
+            displayNullValue: true
+            nullDisplayValue: All
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    region kitchens (
+        name: Kitchens
+        type: classicReport
+        source {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select kitchen_id, name, owner_name, mobile, city, plan_name, status_label, valid_till, days_left,
+                       initcap(replace(wa_status, '_', ' ')) as wa_status, orders_30d, messages_30d, last_login_on
+                from ka_adm_kitchens
+                where (:P201_STATUS is null or status = :P201_STATUS)
+                  and (:P201_SEARCH is null
+                       or instr(lower(name || ' ' || owner_name || ' ' || mobile || ' ' || city || ' ' || email), lower(:P201_SEARCH)) > 0)
+                order by created_on desc
+                ```
+            pageItemsToSubmit: [
+                P201_SEARCH
+                P201_STATUS
+            ]
+        }
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            icon: fa-store
+        }
+        componentAppearance {
+            templateType: theme
+            template: @/standard
+        }
+        messages {
+            whenNoDataFound: No kitchens match.
+        }
+        advanced {
+            htmlDomId: kitchens
+        }
+
+        column KITCHEN_ID (
+            type: hidden
+            layout {
+                sequence: 10
+            }
+        )
+
+        column NAME (
+            type: link
+            heading {
+                heading: Kitchen
+            }
+            layout {
+                sequence: 20
+            }
+            link {
+                target: {
+                    page: 202
+                    items: {
+                        P202_KITCHEN_ID: #KITCHEN_ID#
+                    }
+                }
+                linkText: #NAME#
+            }
+        )
+
+        column OWNER_NAME (
+            type: plainText
+            heading {
+                heading: Owner
+            }
+            layout {
+                sequence: 30
+            }
+        )
+
+        column MOBILE (
+            type: plainText
+            heading {
+                heading: Mobile
+            }
+            layout {
+                sequence: 40
+            }
+        )
+
+        column CITY (
+            type: plainText
+            heading {
+                heading: City
+            }
+            layout {
+                sequence: 50
+            }
+        )
+
+        column PLAN_NAME (
+            type: plainText
+            heading {
+                heading: Plan
+            }
+            layout {
+                sequence: 60
+            }
+        )
+
+        column STATUS_LABEL (
+            type: plainText
+            heading {
+                heading: Status
+            }
+            layout {
+                sequence: 70
+            }
+        )
+
+        column VALID_TILL (
+            type: plainText
+            heading {
+                heading: Valid till
+            }
+            layout {
+                sequence: 80
+            }
+            appearance {
+                formatMask: DD-MON-YYYY
+            }
+        )
+
+        column DAYS_LEFT (
+            type: plainText
+            heading {
+                heading: Days left
+            }
+            layout {
+                sequence: 90
+            }
+        )
+
+        column WA_STATUS (
+            type: plainText
+            heading {
+                heading: WhatsApp
+            }
+            layout {
+                sequence: 100
+            }
+        )
+
+        column ORDERS_30D (
+            type: plainText
+            heading {
+                heading: Orders (30 days)
+            }
+            layout {
+                sequence: 110
+            }
+        )
+
+        column MESSAGES_30D (
+            type: plainText
+            heading {
+                heading: Messages (30 days)
+            }
+            layout {
+                sequence: 120
+            }
+        )
+
+        column LAST_LOGIN_ON (
+            type: plainText
+            heading {
+                heading: Last sign-in
+            }
+            layout {
+                sequence: 130
+            }
+            appearance {
+                formatMask: DD-MON-YYYY
+            }
+        )
+    )
+
+    dynamicAction filter (
+        name: Refresh on filter
+        execution {
+            sequence: 10
+        }
+        when {
+            event: change
+            selectionType: items
+            items: [
+                @P201_SEARCH
+                @P201_STATUS
+            ]
+        }
+
+        action refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @kitchens
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+)

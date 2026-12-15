@@ -1,0 +1,831 @@
+page 77 (
+    name: Party Order
+    alias: PARTY-ORDER
+    title: Party Order
+    appearance {
+        pageTemplate: @/standard
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+    }
+    security {
+        authorizationScheme: @kitchen-user
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region head (
+        name: Page Header
+        type: staticContent
+        source {
+            htmlCode: <div class="ka-pagehead"><div><h1 class="ka-pagehead__title">Party order</h1></div></div>
+        }
+        layout {
+            sequence: 5
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+            cssClasses: ka-head
+        }
+    )
+
+    region main (
+        name: Main
+        type: staticContent
+        layout {
+            sequence: 10
+            slot: body
+            columnSpan: 7
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+
+    region detail (
+        name: Party summary
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody: return ka_party.detail_html(to_number(:P77_PARTY_ID));
+        }
+        layout {
+            sequence: 10
+            parentRegion: @main
+            slot: subRegions
+        }
+        appearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--noUI
+            ]
+        }
+    )
+
+    region dishes (
+        name: Dishes
+        type: classicReport
+        source {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select i.party_item_id,
+                       i.item_name,
+                       i.notes,
+                       ka_party.qty_text(i.qty) || ' ' || ka_party.unit_label(i.unit, i.qty) as qty_label,
+                       i.price,
+                       i.amount,
+                       i.sort_order
+                from ka_v_party_items i
+                where i.party_id = to_number(:P77_PARTY_ID)
+                order by i.sort_order, i.party_item_id
+                ```
+            pageItemsToSubmit: [
+                P77_PARTY_ID
+            ]
+        }
+        layout {
+            sequence: 20
+            parentRegion: @main
+            slot: subRegions
+        }
+        appearance {
+            template: @/standard
+            icon: fa-cutlery
+        }
+        componentAppearance {
+            templateType: theme
+            template: @/standard
+        }
+        messages {
+            whenNoDataFound: No dishes yet. Tap Add dish.
+        }
+
+        column PARTY_ITEM_ID (
+            type: hidden
+            layout {
+                sequence: 10
+            }
+        )
+
+        column ITEM_NAME (
+            type: plainText
+            heading {
+                heading: Dish
+            }
+            layout {
+                sequence: 20
+            }
+        )
+
+        column NOTES (
+            type: plainText
+            heading {
+                heading: Notes
+            }
+            layout {
+                sequence: 30
+            }
+        )
+
+        column QTY_LABEL (
+            type: plainText
+            heading {
+                heading: Quantity
+            }
+            layout {
+                sequence: 40
+            }
+        )
+
+        column PRICE (
+            type: plainText
+            heading {
+                heading: Price
+                alignment: end
+            }
+            layout {
+                sequence: 50
+                columnAlignment: end
+            }
+            appearance {
+                formatMask: FML999G999G990D00
+            }
+        )
+
+        column AMOUNT (
+            type: plainText
+            heading {
+                heading: Amount
+                alignment: end
+            }
+            layout {
+                sequence: 60
+                columnAlignment: end
+            }
+            appearance {
+                formatMask: FML999G999G990D00
+            }
+        )
+
+        column SORT_ORDER (
+            type: hidden
+            layout {
+                sequence: 70
+            }
+        )
+
+        column EDIT (
+            type: link
+            heading {
+                heading: Edit
+            }
+            layout {
+                sequence: 80
+            }
+            link {
+                target: {
+                    page: 78
+                    items: {
+                        P78_PARTY_ITEM_ID: #PARTY_ITEM_ID#
+                        P78_PARTY_ID: &P77_PARTY_ID.
+                    }
+                    clearCache: 78
+                }
+                linkText: <span class="fa fa-edit" aria-label="Edit"></span>
+            }
+            serverSideCondition {
+                type: itemIsInColonDelimitedList
+                item: P77_STATUS
+                list: ENQUIRY:QUOTED:CONFIRMED:PREPARING
+            }
+        )
+    )
+
+    region side (
+        name: Side
+        type: staticContent
+        layout {
+            sequence: 15
+            slot: body
+            startNewRow: false
+            columnSpan: 5
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+
+    region actions (
+        name: Next step
+        type: staticContent
+        layout {
+            sequence: 10
+            parentRegion: @side
+            slot: subRegions
+        }
+        appearance {
+            template: @/standard
+            icon: fa-bolt
+        }
+        serverSideCondition {
+            type: itemIsInColonDelimitedList
+            item: P77_STATUS
+            list: ENQUIRY:QUOTED:CONFIRMED:PREPARING
+        }
+    )
+
+    region whatsapp (
+        name: WhatsApp the customer
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody: return ka_party.wa_actions_html(to_number(:P77_PARTY_ID));
+        }
+        layout {
+            sequence: 20
+            parentRegion: @side
+            slot: subRegions
+        }
+        appearance {
+            template: @/standard
+            icon: fa-whatsapp
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P77_STATUS
+        }
+    )
+
+    region payment (
+        name: Record a payment
+        type: staticContent
+        layout {
+            sequence: 30
+            parentRegion: @side
+            slot: subRegions
+        }
+        appearance {
+            template: @/standard
+            icon: fa-inr
+        }
+        serverSideCondition {
+            type: itemIsInColonDelimitedList
+            item: P77_STATUS
+            list: ENQUIRY:QUOTED:CONFIRMED:PREPARING:DELIVERED:CANCELLED
+        }
+    )
+
+    region cancel (
+        name: Cancel party order
+        type: staticContent
+        layout {
+            sequence: 40
+            parentRegion: @side
+            slot: subRegions
+        }
+        appearance {
+            template: @/collapsible
+            templateOptions: [
+                #DEFAULT#
+                is-collapsed
+            ]
+            icon: fa-ban
+        }
+        serverSideCondition {
+            type: itemIsInColonDelimitedList
+            item: P77_STATUS
+            list: ENQUIRY:QUOTED:CONFIRMED:PREPARING
+        }
+    )
+
+    pageItem P77_PARTY_ID (
+        type: hidden
+        layout {
+            sequence: 1
+            region: @detail
+            slot: regionBody
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P77_STATUS (
+        type: hidden
+        layout {
+            sequence: 2
+            region: @detail
+            slot: regionBody
+        }
+        settings {
+            valueProtected: true
+        }
+    )
+
+    pageItem P77_NEXT_LABEL (
+        type: hidden
+        layout {
+            sequence: 3
+            region: @detail
+            slot: regionBody
+        }
+        settings {
+            valueProtected: true
+        }
+    )
+
+    pageItem P77_BALANCE (
+        type: hidden
+        layout {
+            sequence: 4
+            region: @detail
+            slot: regionBody
+        }
+        settings {
+            valueProtected: true
+        }
+    )
+
+    pageItem P77_UPI_LINK (
+        type: qrCode
+        label {
+            label: Balance: scan to pay with any UPI app
+        }
+        layout {
+            sequence: 10
+            region: @payment
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+            cssClasses: ka-qr
+        }
+        qrCode {
+            size: medium
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P77_UPI_LINK
+        }
+    )
+
+    pageItem P77_PAY_AMOUNT (
+        type: numberField
+        label {
+            label: Amount received (Rs)
+        }
+        layout {
+            sequence: 20
+            region: @payment
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+            valuePlaceholder: Use a minus sign for a refund
+        }
+    )
+
+    pageItem P77_PAY_MODE (
+        type: radioGroup
+        label {
+            label: Paid by
+        }
+        layout {
+            sequence: 30
+            region: @payment
+            slot: regionBody
+        }
+        lov {
+            type: sharedComponent
+            lov: @party-pay-modes
+            displayNullValue: false
+        }
+        default {
+            type: static
+            staticValue: UPI
+        }
+        appearance {
+            template: @/optional-above
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--radioButtonGroup
+            ]
+        }
+    )
+
+    pageItem P77_PAY_REF (
+        type: textField
+        label {
+            label: UTR or reference (optional)
+        }
+        layout {
+            sequence: 40
+            region: @payment
+            slot: regionBody
+        }
+        validation {
+            maxLength: 40
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P77_CANCEL_REASON (
+        type: textField
+        label {
+            label: Reason
+        }
+        layout {
+            sequence: 10
+            region: @cancel
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+            valuePlaceholder: e.g. Customer postponed the party
+        }
+        validation {
+            maxLength: 200
+        }
+    )
+
+    button back (
+        buttonName: BACK
+        label: Party orders
+        layout {
+            sequence: 10
+            region: @head
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            icon: fa-arrow-left
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 75
+            }
+        }
+    )
+
+    button edit (
+        buttonName: EDIT
+        label: Edit details
+        layout {
+            sequence: 20
+            region: @head
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            icon: fa-edit
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 76
+                items: {
+                    P76_PARTY_ID: &P77_PARTY_ID.
+                }
+                clearCache: 76
+            }
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P77_STATUS
+        }
+    )
+
+    button add-dish (
+        buttonName: ADD_DISH
+        label: Add dish
+        layout {
+            sequence: 10
+            region: @dishes
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            icon: fa-plus
+            hot: true
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 78
+                items: {
+                    P78_PARTY_ID: &P77_PARTY_ID.
+                }
+                clearCache: 78
+            }
+        }
+        serverSideCondition {
+            type: itemIsInColonDelimitedList
+            item: P77_STATUS
+            list: ENQUIRY:QUOTED:CONFIRMED:PREPARING
+        }
+    )
+
+    button advance (
+        buttonName: ADVANCE
+        label: &P77_NEXT_LABEL.
+        layout {
+            sequence: 10
+            region: @actions
+            slot: regionBody
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            icon: fa-arrow-right
+            hot: true
+            templateOptions: [
+                #DEFAULT#
+                t-Button--stretch
+            ]
+        }
+        behavior {
+            action: submitPage
+            showProcessing: true
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P77_NEXT_LABEL
+        }
+    )
+
+    button confirm (
+        buttonName: CONFIRM
+        label: Confirm order now
+        layout {
+            sequence: 20
+            region: @actions
+            slot: regionBody
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            icon: fa-check-circle
+            templateOptions: [
+                #DEFAULT#
+                t-Button--stretch
+            ]
+        }
+        behavior {
+            action: submitPage
+            showProcessing: true
+        }
+        serverSideCondition {
+            type: item=value
+            item: P77_STATUS
+            value: ENQUIRY
+        }
+    )
+
+    button add-payment (
+        buttonName: ADD_PAYMENT
+        label: Save payment
+        layout {
+            sequence: 50
+            region: @payment
+            slot: regionBody
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            icon: fa-check
+            templateOptions: [
+                #DEFAULT#
+                t-Button--stretch
+            ]
+        }
+        behavior {
+            action: submitPage
+            showProcessing: true
+            requiresConfirmation: true
+        }
+        confirmation {
+            message: Save this payment? Only save money you have seen in your bank, UPI app or hand.
+            style: warning
+        }
+    )
+
+    button cancel-party (
+        buttonName: CANCEL_PARTY
+        label: Cancel this party order
+        layout {
+            sequence: 20
+            region: @cancel
+            slot: regionBody
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            icon: fa-ban
+            cssClasses: t-Button--danger
+            templateOptions: [
+                #DEFAULT#
+                t-Button--stretch
+            ]
+        }
+        behavior {
+            action: submitPage
+            showProcessing: true
+            requiresConfirmation: true
+        }
+        confirmation {
+            message: Cancel this party order? The kitchen opens again for regular orders that day.
+            style: danger
+        }
+    )
+
+    dynamicAction dish-saved (
+        name: Reload after dish dialog
+        execution {
+            sequence: 10
+        }
+        when {
+            event: apexafterclosedialog
+            selectionType: jsExpression
+            javaScriptExpression: window
+        }
+
+        action reload (
+            action: executeJsCode
+            settings {
+                jsCode: window.location.reload();
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+
+    validation amount-given (
+        name: Amount entered
+        execution {
+            sequence: 10
+        }
+        validation {
+            type: expression
+            language: plsql
+            plsqlExpression: :P77_PAY_AMOUNT is not null and to_number(:P77_PAY_AMOUNT) <> 0
+        }
+        error {
+            errorMessage: Enter the amount received.
+            associatedItem: @P77_PAY_AMOUNT
+        }
+        serverSideCondition {
+            type: request=Value
+            value: ADD_PAYMENT
+        }
+    )
+
+    validation reason-given (
+        name: Cancel reason
+        execution {
+            sequence: 20
+        }
+        validation {
+            type: itemIsNotNull
+            item: P77_CANCEL_REASON
+        }
+        error {
+            errorMessage: Give a reason for cancelling.
+            associatedItem: @P77_CANCEL_REASON
+        }
+        serverSideCondition {
+            type: request=Value
+            value: CANCEL_PARTY
+        }
+    )
+
+    process load (
+        name: Load party state
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                begin
+                    select status, ka_party.next_action_label(status), total - paid_amount
+                      into :P77_STATUS, :P77_NEXT_LABEL, :P77_BALANCE
+                      from ka_v_party_orders
+                     where party_id = to_number(:P77_PARTY_ID);
+                    :P77_UPI_LINK := case when :P77_STATUS <> 'CANCELLED' and to_number(:P77_BALANCE) > 0
+                                          then ka_party.upi_link(to_number(:P77_PARTY_ID), to_number(:P77_BALANCE)) end;
+                exception
+                    when no_data_found then
+                        :P77_STATUS := null;
+                        :P77_NEXT_LABEL := null;
+                        :P77_UPI_LINK := null;
+                end;
+                ```
+        }
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+    )
+
+    process advance (
+        name: Next step
+        type: executeCode
+        source {
+            plsqlCode: ka_party.advance(to_number(:P77_PARTY_ID));
+        }
+        execution {
+            sequence: 10
+            point: processing
+        }
+        successMessage {
+            successMessage: Party order updated.
+        }
+        serverSideCondition {
+            type: request=Value
+            value: ADVANCE
+        }
+    )
+
+    process confirm (
+        name: Confirm
+        type: executeCode
+        source {
+            plsqlCode: ka_party.confirm(to_number(:P77_PARTY_ID));
+        }
+        execution {
+            sequence: 20
+            point: processing
+        }
+        successMessage {
+            successMessage: Party order confirmed. Send the confirmation on WhatsApp.
+        }
+        serverSideCondition {
+            type: request=Value
+            value: CONFIRM
+        }
+    )
+
+    process add-payment (
+        name: Record payment
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                begin
+                    ka_party.add_payment(to_number(:P77_PARTY_ID), to_number(:P77_PAY_AMOUNT), :P77_PAY_MODE, :P77_PAY_REF);
+                    :P77_PAY_AMOUNT := null;
+                    :P77_PAY_REF := null;
+                end;
+                ```
+        }
+        execution {
+            sequence: 30
+            point: processing
+        }
+        successMessage {
+            successMessage: Payment saved.
+        }
+        serverSideCondition {
+            type: request=Value
+            value: ADD_PAYMENT
+        }
+    )
+
+    process cancel-party (
+        name: Cancel party
+        type: executeCode
+        source {
+            plsqlCode: ka_party.cancel(to_number(:P77_PARTY_ID), :P77_CANCEL_REASON);
+        }
+        execution {
+            sequence: 40
+            point: processing
+        }
+        successMessage {
+            successMessage: Party order cancelled. The kitchen is open again for regular orders that day.
+        }
+        serverSideCondition {
+            type: request=Value
+            value: CANCEL_PARTY
+        }
+    )
+
+    branch stay (
+        name: Stay on party order
+        execution {
+            sequence: 10
+            point: afterProcessing
+        }
+        behavior {
+            type: pageOrUrl
+            target: {
+                page: 77
+                items: {
+                    P77_PARTY_ID: &P77_PARTY_ID.
+                }
+            }
+        }
+    )
+)

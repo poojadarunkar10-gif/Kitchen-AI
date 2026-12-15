@@ -1,0 +1,483 @@
+page 57 (
+    name: Payments
+    alias: PAYMENTS-BOARD
+    title: Payments
+    appearance {
+        pageTemplate: @/standard
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+    }
+    security {
+        authorizationScheme: @kitchen-user
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region head (
+        name: Page Header
+        type: staticContent
+        source {
+            htmlCode: <div class="ka-pagehead"><div><h1 class="ka-pagehead__title">Payments</h1><p class="ka-pagehead__sub">Money in, payments to check and refunds to make.</p></div></div>
+        }
+        layout {
+            sequence: 5
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+            cssClasses: ka-head
+        }
+    )
+
+    region filters (
+        name: Filters
+        type: staticContent
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--noUI
+            ]
+            cssClasses: ka-toolbar ka-noprint
+        }
+    )
+
+    region summary (
+        name: Summary
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody: return ka_order_ui.pay_summary(to_date(:P57_DATE, 'DD-MON-YYYY'));
+            pageItemsToSubmit: [
+                P57_DATE
+            ]
+        }
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+
+    region to-verify (
+        name: Payments to verify
+        type: cards
+        source {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select o.order_id,
+                       o.display_no,
+                       nvl(o.customer_name, 'Customer') || ' - ' || o.flat_no || ', ' || o.building_name as who,
+                       o.items_text,
+                       '&#8377;' || to_char(o.total, 'fm99G99G990D00') as amount_txt,
+                       o.pay_label,
+                       case o.pay_status when 'TO_VERIFY' then 'empty' when 'PENDING' then 'closed' else 'open' end as pay_code,
+                       o.placed_on
+                from ka_v_order_list o
+                where o.status = 'PAYMENT_TO_VERIFY'
+                ```
+        }
+        orderBy {
+            type: staticValue
+            orderByClause: placed_on
+        }
+        layout {
+            sequence: 30
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            icon: fa-check-circle
+        }
+        componentAppearance {
+            layout: grid
+            gridColumns: 3
+        }
+        card {
+            primaryKeyColumn1: ORDER_ID
+        }
+        title {
+            advancedFormatting: false
+            column: DISPLAY_NO
+        }
+        subtitle {
+            advancedFormatting: false
+            column: WHO
+        }
+        body {
+            advancedFormatting: true
+            htmlExpression: <div class="ka-meta__row"><span>&ITEMS_TEXT.</span></div><div class="ka-meta__row"><span class="ka-price">&AMOUNT_TXT.</span></div>
+        }
+        iconAndBadge {
+            badgeColumn: PAY_LABEL
+            badgeCssClasses: ka-status ka-status--&PAY_CODE.
+        }
+        messages {
+            whenNoDataFound: Nothing to verify.
+            noDataFoundIcon: fa-check-circle
+        }
+
+        action open (
+            type: fullCard
+            layout {
+                sequence: 10
+            }
+            behavior {
+                type: redirectThisApp
+                target: {
+                    page: 52
+                    items: {
+                        P52_ORDER_ID: &ORDER_ID.
+                    }
+                    clearCache: 52
+                }
+            }
+        )
+    )
+
+    region unpaid (
+        name: Awaiting payment
+        type: cards
+        source {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select o.order_id,
+                       o.display_no,
+                       nvl(o.customer_name, 'Customer') || ' - ' || o.flat_no || ', ' || o.building_name as who,
+                       o.items_text,
+                       '&#8377;' || to_char(o.total, 'fm99G99G990D00') as amount_txt,
+                       o.pay_label,
+                       case o.pay_status when 'TO_VERIFY' then 'empty' when 'PENDING' then 'closed' else 'open' end as pay_code,
+                       o.placed_on
+                from ka_v_order_list o
+                where o.status = 'PENDING_PAYMENT' and o.menu_date = to_date(:P57_DATE, 'DD-MON-YYYY')
+                ```
+        }
+        orderBy {
+            type: staticValue
+            orderByClause: placed_on
+        }
+        layout {
+            sequence: 40
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            icon: fa-clock-o
+        }
+        componentAppearance {
+            layout: grid
+            gridColumns: 3
+        }
+        card {
+            primaryKeyColumn1: ORDER_ID
+        }
+        title {
+            advancedFormatting: false
+            column: DISPLAY_NO
+        }
+        subtitle {
+            advancedFormatting: false
+            column: WHO
+        }
+        body {
+            advancedFormatting: true
+            htmlExpression: <div class="ka-meta__row"><span>&ITEMS_TEXT.</span></div><div class="ka-meta__row"><span class="ka-price">&AMOUNT_TXT.</span></div>
+        }
+        iconAndBadge {
+            badgeColumn: PAY_LABEL
+            badgeCssClasses: ka-status ka-status--&PAY_CODE.
+        }
+        messages {
+            whenNoDataFound: No unpaid orders for this date.
+            noDataFoundIcon: fa-check-circle
+        }
+
+        action open (
+            type: fullCard
+            layout {
+                sequence: 10
+            }
+            behavior {
+                type: redirectThisApp
+                target: {
+                    page: 52
+                    items: {
+                        P52_ORDER_ID: &ORDER_ID.
+                    }
+                    clearCache: 52
+                }
+            }
+        )
+    )
+
+    region cash-due (
+        name: Cash to collect
+        type: cards
+        source {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select o.order_id,
+                       o.display_no,
+                       nvl(o.customer_name, 'Customer') || ' - ' || o.flat_no || ', ' || o.building_name as who,
+                       o.items_text,
+                       '&#8377;' || to_char(o.total, 'fm99G99G990D00') as amount_txt,
+                       o.pay_label,
+                       case o.pay_status when 'TO_VERIFY' then 'empty' when 'PENDING' then 'closed' else 'open' end as pay_code,
+                       o.placed_on
+                from ka_v_order_list o
+                where o.pay_status = 'COD_DUE' and o.status <> 'CANCELLED' and o.menu_date = to_date(:P57_DATE, 'DD-MON-YYYY')
+                ```
+        }
+        orderBy {
+            type: staticValue
+            orderByClause: placed_on
+        }
+        layout {
+            sequence: 50
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            icon: fa-money
+        }
+        componentAppearance {
+            layout: grid
+            gridColumns: 3
+        }
+        card {
+            primaryKeyColumn1: ORDER_ID
+        }
+        title {
+            advancedFormatting: false
+            column: DISPLAY_NO
+        }
+        subtitle {
+            advancedFormatting: false
+            column: WHO
+        }
+        body {
+            advancedFormatting: true
+            htmlExpression: <div class="ka-meta__row"><span>&ITEMS_TEXT.</span></div><div class="ka-meta__row"><span class="ka-price">&AMOUNT_TXT.</span></div>
+        }
+        iconAndBadge {
+            badgeColumn: PAY_LABEL
+            badgeCssClasses: ka-status ka-status--&PAY_CODE.
+        }
+        messages {
+            whenNoDataFound: No cash to collect for this date.
+            noDataFoundIcon: fa-check-circle
+        }
+
+        action open (
+            type: fullCard
+            layout {
+                sequence: 10
+            }
+            behavior {
+                type: redirectThisApp
+                target: {
+                    page: 52
+                    items: {
+                        P52_ORDER_ID: &ORDER_ID.
+                    }
+                    clearCache: 52
+                }
+            }
+        )
+    )
+
+    region refunds (
+        name: Refunds to make
+        type: cards
+        source {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select r.refund_id,
+                       o.display_no,
+                       nvl(o.customer_name, 'Customer') || ' - +91 ' || o.wa_phone as who,
+                       r.reason,
+                       '&#8377;' || to_char(r.amount, 'fm99G99G990D00') as amount_txt,
+                       p.pay_mode,
+                       r.created_on
+                from ka_v_refunds r
+                join ka_v_order_list o on o.order_id = r.order_id
+                left join ka_v_payments p on p.payment_id = r.payment_id
+                where r.status = 'PENDING'
+                ```
+        }
+        orderBy {
+            type: staticValue
+            orderByClause: created_on
+        }
+        layout {
+            sequence: 60
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            icon: fa-undo
+        }
+        componentAppearance {
+            layout: grid
+            gridColumns: 3
+        }
+        card {
+            primaryKeyColumn1: REFUND_ID
+        }
+        title {
+            advancedFormatting: false
+            column: DISPLAY_NO
+        }
+        subtitle {
+            advancedFormatting: false
+            column: WHO
+        }
+        body {
+            advancedFormatting: true
+            htmlExpression: <div class="ka-meta__row"><span>&REASON.</span></div><div class="ka-meta__row"><span class="ka-price">&AMOUNT_TXT.</span><span>via &PAY_MODE.</span></div>
+        }
+        messages {
+            whenNoDataFound: No refunds pending.
+            noDataFoundIcon: fa-check-circle
+        }
+
+        action open (
+            type: fullCard
+            layout {
+                sequence: 10
+            }
+            behavior {
+                type: redirectThisApp
+                target: {
+                    page: 58
+                    items: {
+                        P58_REFUND_ID: &REFUND_ID.
+                    }
+                    clearCache: 58
+                }
+            }
+        )
+    )
+
+    pageItem P57_DATE (
+        type: datePicker
+        label {
+            label: Date
+        }
+        layout {
+            sequence: 10
+            region: @filters
+            slot: regionBody
+            columnSpan: 4
+        }
+        appearance {
+            template: @/optional-above
+            formatMask: DD-MON-YYYY
+        }
+        default {
+            type: expression
+            plsqlExpression: to_char(ka_ctx.today, 'DD-MON-YYYY')
+        }
+        validation {
+            valueRequired: true
+        }
+    )
+
+    dynamicAction filter-changed (
+        name: Filter changed
+        execution {
+            sequence: 10
+        }
+        when {
+            event: change
+            selectionType: items
+            items: [
+                P57_DATE
+            ]
+        }
+
+        action refresh-summary (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @summary
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+        action refresh-unpaid (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @unpaid
+            }
+            execution {
+                sequence: 20
+                fireOnInit: false
+            }
+        )
+
+        action refresh-cash-due (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @cash-due
+            }
+            execution {
+                sequence: 30
+                fireOnInit: false
+            }
+        )
+    )
+
+    dynamicAction refresh-refunds-closed (
+        name: Refresh after dialog
+        execution {
+            sequence: 10
+        }
+        when {
+            event: apexafterclosedialog
+            selectionType: region
+            region: @refunds
+        }
+
+        action refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @refunds
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+
+    process expire (
+        name: Expire unpaid orders
+        type: executeCode
+        source {
+            plsqlCode: ka_order.expire_unpaid;
+        }
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+    )
+)

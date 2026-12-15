@@ -1,0 +1,258 @@
+page 210 (
+    name: Audit log
+    alias: AUDIT-LOG
+    title: Audit log
+    appearance {
+        pageTemplate: @/standard
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+    }
+    security {
+        authorizationScheme: @super-admin
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region head (
+        name: Page Header
+        type: staticContent
+        source {
+            htmlCode: <div class="ka-pagehead"><div><h1 class="ka-pagehead__title">Audit log</h1><p class="ka-pagehead__sub">Who changed payments, refunds, settings, plans and accounts, and when.</p></div></div>
+        }
+        layout {
+            sequence: 5
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+            cssClasses: ka-head
+        }
+    )
+
+    region filters (
+        name: Filters
+        type: staticContent
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+            cssClasses: ka-filters
+        }
+    )
+
+    pageItem P210_KITCHEN (
+        type: selectList
+        label {
+            label: Kitchen
+        }
+        layout {
+            sequence: 10
+            region: @filters
+            slot: regionBody
+        }
+        lov {
+            type: sharedComponent
+            lov: @adm-kitchens
+            displayNullValue: true
+            nullDisplayValue: All kitchens and platform
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P210_ENTITY (
+        type: selectList
+        label {
+            label: What
+        }
+        layout {
+            sequence: 20
+            region: @filters
+            slot: regionBody
+            startNewRow: false
+        }
+        lov {
+            type: sharedComponent
+            lov: @audit-entities
+            displayNullValue: true
+            nullDisplayValue: Everything
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P210_DAYS (
+        type: selectList
+        label {
+            label: Period
+        }
+        layout {
+            sequence: 30
+            region: @filters
+            slot: regionBody
+            startNewRow: false
+        }
+        lov {
+            type: sharedComponent
+            lov: @audit-days
+            displayNullValue: false
+        }
+        default {
+            type: static
+            staticValue: 7
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    region log (
+        name: Changes
+        type: classicReport
+        source {
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select a.on_date, nvl(k.name, 'Platform') as kitchen, lower(a.user_name) as user_name,
+                       initcap(replace(a.entity, '_', ' ')) as entity, a.entity_id,
+                       initcap(replace(a.action, '_', ' ')) as action, a.details
+                from ka_audit_log a
+                left join ka_kitchens k on k.kitchen_id = a.kitchen_id
+                where a.on_date >= trunc(sysdate) - (to_number(nvl(:P210_DAYS, 7)) - 1)
+                  and (:P210_KITCHEN is null or a.kitchen_id = to_number(:P210_KITCHEN))
+                  and (:P210_ENTITY is null or a.entity = :P210_ENTITY)
+                order by a.on_date desc, a.audit_id desc
+                fetch first 500 rows only
+                ```
+            pageItemsToSubmit: [
+                P210_KITCHEN
+                P210_ENTITY
+                P210_DAYS
+            ]
+        }
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            icon: fa-history
+        }
+        componentAppearance {
+            templateType: theme
+            template: @/standard
+        }
+        messages {
+            whenNoDataFound: Nothing logged in this period.
+        }
+        advanced {
+            htmlDomId: log
+        }
+
+        column ON_DATE (
+            type: plainText
+            heading {
+                heading: When
+            }
+            appearance {
+                formatMask: DD-MON-YYYY HH24:MI
+            }
+            layout {
+                sequence: 10
+            }
+        )
+
+        column KITCHEN (
+            type: plainText
+            heading {
+                heading: Kitchen
+            }
+            layout {
+                sequence: 20
+            }
+        )
+
+        column USER_NAME (
+            type: plainText
+            heading {
+                heading: By
+            }
+            layout {
+                sequence: 30
+            }
+        )
+
+        column ENTITY (
+            type: plainText
+            heading {
+                heading: What
+            }
+            layout {
+                sequence: 40
+            }
+        )
+
+        column ENTITY_ID (
+            type: plainText
+            heading {
+                heading: Id
+            }
+            layout {
+                sequence: 50
+            }
+        )
+
+        column ACTION (
+            type: plainText
+            heading {
+                heading: Change
+            }
+            layout {
+                sequence: 60
+            }
+        )
+
+        column DETAILS (
+            type: plainText
+            heading {
+                heading: Details
+            }
+            layout {
+                sequence: 70
+            }
+        )
+    )
+
+    dynamicAction filter (
+        name: Refresh on filter
+        execution {
+            sequence: 10
+        }
+        when {
+            event: change
+            selectionType: items
+            items: [
+                @P210_KITCHEN
+                @P210_ENTITY
+                @P210_DAYS
+            ]
+        }
+
+        action refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @log
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+)

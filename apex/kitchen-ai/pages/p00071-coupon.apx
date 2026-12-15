@@ -1,0 +1,624 @@
+page 71 (
+    name: Coupon
+    alias: COUPON
+    title: Coupon
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @/modal-dialog
+        templateOptions: #DEFAULT#
+    }
+    dialog {
+        width: 600
+        chained: false
+    }
+    navigation {
+        cursorFocus: firstItemOnPage
+    }
+    security {
+        authorizationScheme: @kitchen-owner
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region frm (
+        name: Coupon
+        type: form
+        source {
+            type: tableView
+            tableName: KA_V_COUPONS
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+
+    region buttons (
+        name: Buttons
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: dialogFooter
+        }
+        appearance {
+            template: @/buttons-container
+        }
+    )
+
+    pageItem P71_COUPON_ID (
+        type: hidden
+        layout {
+            sequence: 1
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: COUPON_ID
+            dataType: number
+            primaryKey: true
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P71_CODE (
+        type: textField
+        label {
+            label: Code
+        }
+        layout {
+            sequence: 10
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: CODE
+            dataType: varchar2
+        }
+        validation {
+            valueRequired: true
+            maxLength: 20
+        }
+        settings {
+            textCase: upper
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P71_DESCRIPTION (
+        type: textField
+        label {
+            label: Description (shown to you only)
+        }
+        layout {
+            sequence: 20
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: DESCRIPTION
+            dataType: varchar2
+        }
+        validation {
+            maxLength: 200
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P71_COUPON_TYPE (
+        type: radioGroup
+        label {
+            label: Type
+        }
+        layout {
+            sequence: 30
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: COUPON_TYPE
+            dataType: varchar2
+        }
+        validation {
+            valueRequired: true
+        }
+        appearance {
+            template: @/optional-above
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--radioButtonGroup
+            ]
+        }
+        lov {
+            type: sharedComponent
+            lov: @coupon-types
+            displayNullValue: false
+        }
+        default {
+            type: static
+            staticValue: PERCENT
+        }
+    )
+
+    pageItem P71_VALUE (
+        type: numberField
+        label {
+            label: Discount (percent or Rs)
+        }
+        layout {
+            sequence: 40
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: VALUE
+            dataType: number
+        }
+        validation {
+            valueRequired: true
+        }
+        settings {
+            minValue: 1
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P71_MAX_DISCOUNT (
+        type: numberField
+        label {
+            label: Maximum discount (Rs)
+        }
+        layout {
+            sequence: 50
+            region: @frm
+            slot: regionBody
+            startNewRow: false
+        }
+        source {
+            formRegion: @frm
+            column: MAX_DISCOUNT
+            dataType: number
+        }
+        appearance {
+            template: @/optional-above
+            formatMask: FML999G999G990D00
+        }
+        settings {
+            minValue: 0
+        }
+    )
+
+    pageItem P71_MIN_ORDER (
+        type: numberField
+        label {
+            label: Minimum order (Rs)
+        }
+        layout {
+            sequence: 60
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: MIN_ORDER
+            dataType: number
+        }
+        validation {
+            valueRequired: true
+        }
+        appearance {
+            template: @/optional-above
+            formatMask: FML999G999G990D00
+        }
+        settings {
+            minValue: 0
+        }
+        default {
+            type: static
+            staticValue: 0
+        }
+    )
+
+    pageItem P71_VALID_FROM (
+        type: datePicker
+        label {
+            label: Valid from
+        }
+        layout {
+            sequence: 70
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: VALID_FROM
+            dataType: date
+        }
+        validation {
+            valueRequired: true
+        }
+        appearance {
+            template: @/optional-above
+            formatMask: DD-MON-YYYY
+        }
+        default {
+            type: expression
+            plsqlExpression: to_char(ka_ctx.today, 'DD-MON-YYYY')
+        }
+    )
+
+    pageItem P71_VALID_TO (
+        type: datePicker
+        label {
+            label: Valid till
+        }
+        layout {
+            sequence: 80
+            region: @frm
+            slot: regionBody
+            startNewRow: false
+        }
+        source {
+            formRegion: @frm
+            column: VALID_TO
+            dataType: date
+        }
+        validation {
+            valueRequired: true
+        }
+        appearance {
+            template: @/optional-above
+            formatMask: DD-MON-YYYY
+        }
+        default {
+            type: expression
+            plsqlExpression: to_char(ka_ctx.today + 30, 'DD-MON-YYYY')
+        }
+    )
+
+    pageItem P71_LIMIT_PER_CUSTOMER (
+        type: numberField
+        label {
+            label: Uses per customer
+        }
+        layout {
+            sequence: 90
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: LIMIT_PER_CUSTOMER
+            dataType: number
+        }
+        settings {
+            minValue: 1
+        }
+        default {
+            type: static
+            staticValue: 1
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P71_LIMIT_TOTAL (
+        type: numberField
+        label {
+            label: Total uses (blank = no limit)
+        }
+        layout {
+            sequence: 100
+            region: @frm
+            slot: regionBody
+            startNewRow: false
+        }
+        source {
+            formRegion: @frm
+            column: LIMIT_TOTAL
+            dataType: number
+        }
+        settings {
+            minValue: 1
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P71_ACTIVE (
+        type: switch
+        label {
+            label: Active
+        }
+        layout {
+            sequence: 110
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: ACTIVE
+            dataType: varchar2
+        }
+        default {
+            type: static
+            staticValue: Y
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    validation percent (
+        name: Percent at most 100
+        execution {
+            sequence: 10
+        }
+        validation {
+            type: expression
+            language: plsql
+            plsqlExpression: :P71_COUPON_TYPE <> 'PERCENT' or to_number(:P71_VALUE) <= 100
+        }
+        error {
+            errorMessage: A percent discount can be at most 100.
+            associatedItem: @P71_VALUE
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,SAVE
+        }
+    )
+
+    validation dates (
+        name: Dates in order
+        execution {
+            sequence: 20
+        }
+        validation {
+            type: expression
+            language: plsql
+            plsqlExpression: to_date(:P71_VALID_TO, 'DD-MON-YYYY') >= to_date(:P71_VALID_FROM, 'DD-MON-YYYY')
+        }
+        error {
+            errorMessage: The end date must be on or after the start date.
+            associatedItem: @P71_VALID_TO
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,SAVE
+        }
+    )
+
+    validation code (
+        name: Code format
+        execution {
+            sequence: 30
+        }
+        validation {
+            type: itemMatchesRegexp
+            item: P71_CODE
+            regexp: ^[A-Za-z0-9]{3,20}$
+        }
+        error {
+            errorMessage: Use 3 to 20 letters or digits, no spaces.
+            associatedItem: @P71_CODE
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,SAVE
+        }
+    )
+
+    dynamicAction type-changed (
+        name: Max discount only for percent
+        execution {
+            sequence: 20
+        }
+        when {
+            event: change
+            selectionType: items
+            items: P71_COUPON_TYPE
+        }
+        clientSideCondition {
+            type: item=value
+            item: P71_COUPON_TYPE
+            value: PERCENT
+        }
+
+        action show (
+            action: show
+            affectedElements {
+                selectionType: items
+                items: P71_MAX_DISCOUNT
+            }
+            execution {
+                sequence: 10
+                fireOnInit: true
+            }
+        )
+
+        action hide (
+            action: hide
+            affectedElements {
+                selectionType: items
+                items: P71_MAX_DISCOUNT
+            }
+            execution {
+                sequence: 20
+                fireWhenEventResultIs: false
+                fireOnInit: true
+            }
+        )
+    )
+
+    button cancel (
+        buttonName: CANCEL
+        label: Cancel
+        layout {
+            sequence: 10
+            region: @buttons
+            slot: close
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: false
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    button delete (
+        buttonName: DELETE
+        label: Delete
+        layout {
+            sequence: 20
+            region: @buttons
+            slot: delete
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: false
+            templateOptions: [
+                #DEFAULT#
+                t-Button--danger
+                t-Button--simple
+            ]
+        }
+        behavior {
+            action: submitPage
+            executeValidations: false
+            databaseAction: delete
+            requiresConfirmation: true
+        }
+        confirmation {
+            message: Delete this coupon?
+            style: danger
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P71_COUPON_ID
+        }
+    )
+
+    button save (
+        buttonName: SAVE
+        label: Save
+        layout {
+            sequence: 30
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+        }
+        behavior {
+            action: submitPage
+            databaseAction: update
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P71_COUPON_ID
+        }
+    )
+
+    button create (
+        buttonName: CREATE
+        label: Add coupon
+        layout {
+            sequence: 40
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+        }
+        behavior {
+            action: submitPage
+            databaseAction: insert
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P71_COUPON_ID
+        }
+    )
+
+    dynamicAction cancel-dialog (
+        name: Cancel Dialog
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @cancel
+        }
+
+        action cancel (
+            action: cancelDialog
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+
+    process init-form (
+        name: Initialize form
+        type: formInitialization
+        identification {
+            formRegion: @frm
+        }
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+    )
+
+    process process-form (
+        name: Process form
+        type: formAutoRowProcessing
+        identification {
+            formRegion: @frm
+        }
+        execution {
+            sequence: 10
+            point: processing
+        }
+        successMessage {
+            successMessage: Coupon saved.
+        }
+    )
+
+    process close-dialog (
+        name: Close Dialog
+        type: closeDialog
+        execution {
+            sequence: 50
+            point: processing
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,SAVE,DELETE
+        }
+    )
+)

@@ -1,0 +1,547 @@
+page 21 (
+    name: Dish for the day
+    alias: DAY-DISH
+    title: Dish for the day
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @/modal-dialog
+        templateOptions: #DEFAULT#
+    }
+    dialog {
+        width: 520
+        chained: false
+    }
+    navigation {
+        cursorFocus: firstItemOnPage
+    }
+    security {
+        authorizationScheme: @kitchen-user
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region frm (
+        name: Dish for the day
+        type: form
+        source {
+            type: tableView
+            tableName: KA_V_DAILY_MENU
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+
+    region buttons (
+        name: Buttons
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: dialogFooter
+        }
+        appearance {
+            template: @/buttons-container
+        }
+    )
+
+    pageItem P21_DAILY_MENU_ID (
+        type: hidden
+        layout {
+            sequence: 1
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: DAILY_MENU_ID
+            dataType: number
+            primaryKey: true
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P21_MENU_DATE (
+        type: hidden
+        layout {
+            sequence: 2
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: MENU_DATE
+            dataType: date
+        }
+        appearance {
+            formatMask: DD-MON-YYYY
+        }
+    )
+
+    pageItem P21_SLOT_ID (
+        type: hidden
+        layout {
+            sequence: 3
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: SLOT_ID
+            dataType: number
+        }
+    )
+
+    pageItem P21_ITEM_ID (
+        type: selectList
+        label {
+            label: Dish
+        }
+        layout {
+            sequence: 10
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: ITEM_ID
+            dataType: number
+        }
+        validation {
+            valueRequired: true
+        }
+        lov {
+            type: sharedComponent
+            lov: @menu-items
+            displayNullValue: true
+            nullDisplayValue: - Choose a dish -
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P21_PRICE (
+        type: numberField
+        label {
+            label: Price today (Rs)
+        }
+        layout {
+            sequence: 20
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: PRICE
+            dataType: number
+        }
+        validation {
+            valueRequired: true
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P21_MAX_QTY (
+        type: numberField
+        label {
+            label: Portions available
+        }
+        layout {
+            sequence: 30
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: MAX_QTY
+            dataType: number
+        }
+        validation {
+            valueRequired: true
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P21_STATUS (
+        type: radioGroup
+        label {
+            label: Taking orders
+        }
+        layout {
+            sequence: 40
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: STATUS
+            dataType: varchar2
+        }
+        validation {
+            valueRequired: true
+        }
+        lov {
+            type: sharedComponent
+            lov: @open-closed
+            displayNullValue: false
+        }
+        appearance {
+            template: @/optional-above
+            templateOptions: [
+                #DEFAULT#
+                t-Form-fieldContainer--radioButtonGroup
+            ]
+        }
+        default {
+            type: static
+            staticValue: OPEN
+        }
+    )
+
+    pageItem P21_SOLD_QTY (
+        type: displayOnly
+        label {
+            label: Sold
+        }
+        layout {
+            sequence: 50
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: SOLD_QTY
+            dataType: number
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P21_DAILY_MENU_ID
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P21_RESERVED_QTY (
+        type: displayOnly
+        label {
+            label: Awaiting payment
+        }
+        layout {
+            sequence: 60
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: RESERVED_QTY
+            dataType: number
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P21_DAILY_MENU_ID
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P21_SORT_ORDER (
+        type: hidden
+        layout {
+            sequence: 70
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: SORT_ORDER
+            dataType: number
+        }
+        default {
+            type: static
+            staticValue: 10
+        }
+    )
+
+    button cancel (
+        buttonName: CANCEL
+        label: Cancel
+        layout {
+            sequence: 10
+            region: @buttons
+            slot: close
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: false
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    button delete (
+        buttonName: DELETE
+        label: Delete
+        layout {
+            sequence: 20
+            region: @buttons
+            slot: delete
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: false
+            templateOptions: [
+                #DEFAULT#
+                t-Button--danger
+                t-Button--simple
+            ]
+        }
+        behavior {
+            action: submitPage
+            executeValidations: false
+            databaseAction: delete
+            requiresConfirmation: true
+        }
+        confirmation {
+            message: Delete this dish?
+            style: danger
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P21_DAILY_MENU_ID
+        }
+    )
+
+    button save (
+        buttonName: SAVE
+        label: Save
+        layout {
+            sequence: 30
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+        }
+        behavior {
+            action: submitPage
+            databaseAction: update
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P21_DAILY_MENU_ID
+        }
+    )
+
+    button create (
+        buttonName: CREATE
+        label: Add dish
+        layout {
+            sequence: 40
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+        }
+        behavior {
+            action: submitPage
+            databaseAction: insert
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P21_DAILY_MENU_ID
+        }
+    )
+
+    dynamicAction cancel-dialog (
+        name: Cancel Dialog
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @cancel
+        }
+
+        action cancel (
+            action: cancelDialog
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+
+    dynamicAction dish-defaults (
+        name: Default price and quantity from dish
+        execution {
+            sequence: 20
+        }
+        when {
+            event: change
+            selectionType: items
+            items: P21_ITEM_ID
+        }
+
+        action set-defaults (
+            action: executeServerSideCode
+            settings {
+                language: plsql
+                plsqlCode:
+                    ```plsql
+                    select i.price, i.default_max_qty
+                    into :P21_PRICE, :P21_MAX_QTY
+                    from ka_v_menu_items i
+                    where i.item_id = to_number(:P21_ITEM_ID);
+                    ```
+                itemsToSubmit: P21_ITEM_ID
+                itemsToReturn: [
+                    P21_PRICE
+                    P21_MAX_QTY
+                ]
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+
+    validation not-past (
+        name: Not a past date
+        execution {
+            sequence: 10
+        }
+        validation {
+            type: expression
+            plsqlExpression: to_date(:P21_MENU_DATE, 'DD-MON-YYYY') >= ka_ctx.today
+        }
+        error {
+            errorMessage: You cannot change the menu of a past day.
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,SAVE,DELETE
+        }
+    )
+
+    validation unique-dish (
+        name: Dish only once per slot
+        execution {
+            sequence: 20
+        }
+        validation {
+            type: noRowsReturned
+            sqlQuery:
+                ```sql
+                select 1
+                from ka_v_daily_menu d
+                where d.menu_date = to_date(:P21_MENU_DATE, 'DD-MON-YYYY')
+                  and d.slot_id = to_number(:P21_SLOT_ID)
+                  and d.item_id = to_number(:P21_ITEM_ID)
+                  and d.daily_menu_id <> nvl(to_number(:P21_DAILY_MENU_ID), -1)
+                ```
+        }
+        error {
+            errorMessage: This dish is already on this menu.
+            associatedItem: @P21_ITEM_ID
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,SAVE
+        }
+    )
+
+    validation qty-covers-orders (
+        name: Quantity covers existing orders
+        execution {
+            sequence: 30
+        }
+        validation {
+            type: expression
+            plsqlExpression: to_number(:P21_MAX_QTY) > 0 and to_number(:P21_MAX_QTY) >= nvl(to_number(:P21_SOLD_QTY), 0) + nvl(to_number(:P21_RESERVED_QTY), 0)
+        }
+        error {
+            errorMessage: Portions cannot be less than what is already sold or reserved.
+            associatedItem: @P21_MAX_QTY
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,SAVE
+        }
+    )
+
+    validation no-orders-on-delete (
+        name: No orders before removing
+        execution {
+            sequence: 40
+        }
+        validation {
+            type: expression
+            plsqlExpression: nvl(to_number(:P21_SOLD_QTY), 0) + nvl(to_number(:P21_RESERVED_QTY), 0) = 0
+        }
+        error {
+            errorMessage: This dish already has orders. Set "Taking orders" to Closed instead.
+        }
+        serverSideCondition {
+            type: request=Value
+            value: DELETE
+        }
+    )
+
+    process init-form (
+        name: Initialize form
+        type: formInitialization
+        identification {
+            formRegion: @frm
+        }
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+    )
+
+    process process-form (
+        name: Process form
+        type: formAutoRowProcessing
+        identification {
+            formRegion: @frm
+        }
+        execution {
+            sequence: 10
+            point: processing
+        }
+        successMessage {
+            successMessage: Dish saved.
+        }
+    )
+
+    process close-dialog (
+        name: Close Dialog
+        type: closeDialog
+        execution {
+            sequence: 50
+            point: processing
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,SAVE,DELETE
+        }
+    )
+)

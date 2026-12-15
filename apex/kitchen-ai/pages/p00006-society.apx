@@ -1,0 +1,442 @@
+page 6 (
+    name: Society
+    alias: SOCIETY
+    title: Society
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @/modal-dialog
+        templateOptions: #DEFAULT#
+    }
+    dialog {
+        width: 560
+        chained: false
+    }
+    navigation {
+        cursorFocus: firstItemOnPage
+    }
+    security {
+        authorizationScheme: @kitchen-owner
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region frm (
+        name: Society
+        type: form
+        source {
+            type: tableView
+            tableName: KA_V_SOCIETIES
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+
+    region buttons (
+        name: Buttons
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: dialogFooter
+        }
+        appearance {
+            template: @/buttons-container
+        }
+    )
+
+    pageItem P6_SOCIETY_ID (
+        type: hidden
+        layout {
+            sequence: 1
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: SOCIETY_ID
+            dataType: number
+            primaryKey: true
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P6_NAME (
+        type: textField
+        label {
+            label: Society name
+        }
+        layout {
+            sequence: 10
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: NAME
+            dataType: varchar2
+        }
+        validation {
+            valueRequired: true
+            maxLength: 120
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P6_ADDRESS (
+        type: textarea
+        label {
+            label: Address or area
+        }
+        layout {
+            sequence: 20
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: ADDRESS
+            dataType: varchar2
+        }
+        validation {
+            maxLength: 400
+        }
+        settings {
+            autoHeight: true
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P6_PINCODE (
+        type: textField
+        label {
+            label: PIN code
+        }
+        layout {
+            sequence: 30
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: PINCODE
+            dataType: varchar2
+        }
+        validation {
+            maxLength: 6
+        }
+        settings {
+            subtype: text
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P6_DELIVERY_CHARGE (
+        type: numberField
+        label {
+            label: Delivery charge (Rs)
+        }
+        layout {
+            sequence: 40
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: DELIVERY_CHARGE
+            dataType: number
+        }
+        validation {
+            valueRequired: true
+        }
+        default {
+            type: static
+            staticValue: 0
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P6_MIN_ORDER_VALUE (
+        type: numberField
+        label {
+            label: Minimum order (Rs)
+        }
+        layout {
+            sequence: 50
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: MIN_ORDER_VALUE
+            dataType: number
+        }
+        validation {
+            valueRequired: true
+        }
+        default {
+            type: static
+            staticValue: 0
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P6_FREE_DELIVERY_ABOVE (
+        type: numberField
+        label {
+            label: Free delivery above (Rs)
+        }
+        layout {
+            sequence: 60
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: FREE_DELIVERY_ABOVE
+            dataType: number
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P6_SORT_ORDER (
+        type: numberField
+        label {
+            label: Display order
+        }
+        layout {
+            sequence: 70
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: SORT_ORDER
+            dataType: number
+        }
+        validation {
+            valueRequired: true
+        }
+        default {
+            type: static
+            staticValue: 10
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P6_ACTIVE (
+        type: switch
+        label {
+            label: Active
+        }
+        layout {
+            sequence: 80
+            region: @frm
+            slot: regionBody
+        }
+        source {
+            formRegion: @frm
+            column: ACTIVE
+            dataType: varchar2
+        }
+        default {
+            type: static
+            staticValue: Y
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    button cancel (
+        buttonName: CANCEL
+        label: Cancel
+        layout {
+            sequence: 10
+            region: @buttons
+            slot: close
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: false
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    button delete (
+        buttonName: DELETE
+        label: Delete
+        layout {
+            sequence: 20
+            region: @buttons
+            slot: delete
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: false
+            templateOptions: [
+                #DEFAULT#
+                t-Button--danger
+                t-Button--simple
+            ]
+        }
+        behavior {
+            action: submitPage
+            executeValidations: false
+            databaseAction: delete
+            requiresConfirmation: true
+        }
+        confirmation {
+            message: Delete this society?
+            style: danger
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P6_SOCIETY_ID
+        }
+    )
+
+    button save (
+        buttonName: SAVE
+        label: Save
+        layout {
+            sequence: 30
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+        }
+        behavior {
+            action: submitPage
+            databaseAction: update
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P6_SOCIETY_ID
+        }
+    )
+
+    button create (
+        buttonName: CREATE
+        label: Add society
+        layout {
+            sequence: 40
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+        }
+        behavior {
+            action: submitPage
+            databaseAction: insert
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P6_SOCIETY_ID
+        }
+    )
+
+    dynamicAction cancel-dialog (
+        name: Cancel Dialog
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @cancel
+        }
+
+        action cancel (
+            action: cancelDialog
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+
+    validation pincode (
+        name: PIN code format
+        execution {
+            sequence: 10
+        }
+        validation {
+            type: expression
+            plsqlExpression: :P6_PINCODE is null or regexp_like(:P6_PINCODE, '^[1-9][0-9]{5}$')
+        }
+        error {
+            errorMessage: Enter a 6-digit PIN code.
+            associatedItem: @P6_PINCODE
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,SAVE
+        }
+    )
+
+    process init-form (
+        name: Initialize form
+        type: formInitialization
+        identification {
+            formRegion: @frm
+        }
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+    )
+
+    process process-form (
+        name: Process form
+        type: formAutoRowProcessing
+        identification {
+            formRegion: @frm
+        }
+        execution {
+            sequence: 10
+            point: processing
+        }
+        successMessage {
+            successMessage: Society saved.
+        }
+    )
+
+    process close-dialog (
+        name: Close Dialog
+        type: closeDialog
+        execution {
+            sequence: 50
+            point: processing
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: CREATE,SAVE,DELETE
+        }
+    )
+)

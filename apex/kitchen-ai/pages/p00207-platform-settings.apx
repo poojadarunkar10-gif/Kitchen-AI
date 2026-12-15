@@ -1,0 +1,380 @@
+page 207 (
+    name: Platform settings
+    alias: PLATFORM-SETTINGS
+    title: Platform settings
+    appearance {
+        pageTemplate: @/standard
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+    }
+    security {
+        authorizationScheme: @super-admin
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region head (
+        name: Page Header
+        type: staticContent
+        source {
+            htmlCode: <div class="ka-pagehead"><div><h1 class="ka-pagehead__title">Platform settings</h1><p class="ka-pagehead__sub">Shown on kitchen invoices and the subscription payment screen.</p></div></div>
+        }
+        layout {
+            sequence: 5
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+            cssClasses: ka-head
+        }
+    )
+
+    region business (
+        name: Business details
+        type: staticContent
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            icon: fa-building-o
+        }
+    )
+
+    region rules (
+        name: Trial and renewals
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            icon: fa-clock-o
+        }
+    )
+
+    region legal (
+        name: Legal and privacy
+        type: staticContent
+        layout {
+            sequence: 30
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            icon: fa-balance-scale
+        }
+    )
+
+    pageItem P207_PLATFORM_NAME (
+        type: textField
+        label {
+            label: Business name
+        }
+        layout {
+            sequence: 10
+            region: @business
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P207_PLATFORM_ADDRESS (
+        type: textarea
+        label {
+            label: Business address
+        }
+        layout {
+            sequence: 20
+            region: @business
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P207_PLATFORM_GSTIN (
+        type: textField
+        label {
+            label: GSTIN (leave empty if not registered)
+        }
+        layout {
+            sequence: 30
+            region: @business
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P207_PLATFORM_EMAIL (
+        type: textField
+        label {
+            label: Support email
+        }
+        layout {
+            sequence: 40
+            region: @business
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P207_PLATFORM_PHONE (
+        type: textField
+        label {
+            label: Support phone / WhatsApp
+        }
+        layout {
+            sequence: 50
+            region: @business
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P207_PLATFORM_UPI_ID (
+        type: textField
+        label {
+            label: UPI ID for subscription payments
+        }
+        layout {
+            sequence: 60
+            region: @business
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P207_SAAS_GST_RATE (
+        type: numberField
+        label {
+            label: GST rate on subscriptions (%)
+        }
+        layout {
+            sequence: 70
+            region: @rules
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P207_TRIAL_DAYS (
+        type: numberField
+        label {
+            label: Free trial (days)
+        }
+        layout {
+            sequence: 80
+            region: @rules
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P207_GRACE_DAYS (
+        type: numberField
+        label {
+            label: Grace period after expiry (days)
+        }
+        layout {
+            sequence: 90
+            region: @rules
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P207_GRIEVANCE_NAME (
+        type: textField
+        label {
+            label: Grievance officer (DPDP Act)
+        }
+        layout {
+            sequence: 100
+            region: @legal
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P207_GRIEVANCE_EMAIL (
+        type: textField
+        label {
+            label: Grievance email
+        }
+        layout {
+            sequence: 110
+            region: @legal
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P207_LEGAL_CITY (
+        type: textField
+        label {
+            label: City for legal disputes
+        }
+        layout {
+            sequence: 120
+            region: @legal
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P207_TERMS_VERSION (
+        type: textField
+        label {
+            label: Terms version (date)
+        }
+        layout {
+            sequence: 130
+            region: @legal
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P207_PRIVACY_VERSION (
+        type: textField
+        label {
+            label: Privacy Policy version (date)
+        }
+        layout {
+            sequence: 140
+            region: @legal
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P207_LEGAL_REVIEWED (
+        type: switch
+        label {
+            label: Legal text reviewed by a lawyer
+        }
+        layout {
+            sequence: 150
+            region: @legal
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    button save (
+        buttonName: SAVE
+        label: Save settings
+        layout {
+            sequence: 10
+            region: @head
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            hot: true
+            icon: fa-check
+        }
+        behavior {
+            action: submitPage
+            showProcessing: true
+        }
+    )
+
+    process load (
+        name: Load settings
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                :P207_PLATFORM_NAME := ka_saas.setting('PLATFORM_NAME');
+                :P207_PLATFORM_ADDRESS := ka_saas.setting('PLATFORM_ADDRESS');
+                :P207_PLATFORM_GSTIN := ka_saas.setting('PLATFORM_GSTIN');
+                :P207_PLATFORM_EMAIL := ka_saas.setting('PLATFORM_EMAIL');
+                :P207_PLATFORM_PHONE := ka_saas.setting('PLATFORM_PHONE');
+                :P207_PLATFORM_UPI_ID := ka_saas.setting('PLATFORM_UPI_ID');
+                :P207_SAAS_GST_RATE := ka_saas.setting('SAAS_GST_RATE');
+                :P207_TRIAL_DAYS := ka_saas.setting('TRIAL_DAYS');
+                :P207_GRACE_DAYS := ka_saas.setting('GRACE_DAYS');
+                :P207_GRIEVANCE_NAME := ka_saas.setting('GRIEVANCE_NAME');
+                :P207_GRIEVANCE_EMAIL := ka_saas.setting('GRIEVANCE_EMAIL');
+                :P207_LEGAL_CITY := ka_saas.setting('LEGAL_CITY');
+                :P207_TERMS_VERSION := ka_saas.setting('TERMS_VERSION');
+                :P207_PRIVACY_VERSION := ka_saas.setting('PRIVACY_VERSION');
+                :P207_LEGAL_REVIEWED := ka_saas.setting('LEGAL_REVIEWED');
+                ```
+        }
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+    )
+
+    process save (
+        name: Save settings
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                ka_saas.set_setting('PLATFORM_NAME', :P207_PLATFORM_NAME);
+                ka_saas.set_setting('PLATFORM_ADDRESS', :P207_PLATFORM_ADDRESS);
+                ka_saas.set_setting('PLATFORM_GSTIN', :P207_PLATFORM_GSTIN);
+                ka_saas.set_setting('PLATFORM_EMAIL', :P207_PLATFORM_EMAIL);
+                ka_saas.set_setting('PLATFORM_PHONE', :P207_PLATFORM_PHONE);
+                ka_saas.set_setting('PLATFORM_UPI_ID', :P207_PLATFORM_UPI_ID);
+                ka_saas.set_setting('SAAS_GST_RATE', :P207_SAAS_GST_RATE);
+                ka_saas.set_setting('TRIAL_DAYS', :P207_TRIAL_DAYS);
+                ka_saas.set_setting('GRACE_DAYS', :P207_GRACE_DAYS);
+                ka_saas.set_setting('GRIEVANCE_NAME', :P207_GRIEVANCE_NAME);
+                ka_saas.set_setting('GRIEVANCE_EMAIL', :P207_GRIEVANCE_EMAIL);
+                ka_saas.set_setting('LEGAL_CITY', :P207_LEGAL_CITY);
+                ka_saas.set_setting('TERMS_VERSION', :P207_TERMS_VERSION);
+                ka_saas.set_setting('PRIVACY_VERSION', :P207_PRIVACY_VERSION);
+                ka_saas.set_setting('LEGAL_REVIEWED', :P207_LEGAL_REVIEWED);
+                ```
+        }
+        execution {
+            sequence: 10
+            point: processing
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: SAVE
+        }
+        successMessage {
+            successMessage: Settings saved.
+        }
+    )
+)

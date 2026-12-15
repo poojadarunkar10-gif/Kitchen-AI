@@ -1,0 +1,1110 @@
+page 52 (
+    name: Order
+    alias: ORDER
+    title: Order
+    appearance {
+        pageTemplate: @/standard
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+    }
+    security {
+        authorizationScheme: @kitchen-user
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region head (
+        name: Page Header
+        type: staticContent
+        source {
+            htmlCode: <div class="ka-pagehead"><div><h1 class="ka-pagehead__title">Order</h1></div></div>
+        }
+        layout {
+            sequence: 5
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+            cssClasses: ka-head
+        }
+    )
+
+    region detail (
+        name: Order details
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody: return ka_order_ui.order_detail(to_number(:P52_ORDER_ID));
+        }
+        layout {
+            sequence: 10
+            slot: body
+            columnSpan: 7
+        }
+        appearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--noUI
+            ]
+        }
+    )
+
+    region side (
+        name: Side
+        type: staticContent
+        layout {
+            sequence: 15
+            slot: body
+            startNewRow: false
+            columnSpan: 5
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+    region actions (
+        name: Next step
+        type: staticContent
+        layout {
+            sequence: 20
+            parentRegion: @side
+            slot: subRegions
+        }
+        appearance {
+            template: @/standard
+            icon: fa-bolt
+        }
+
+        serverSideCondition {
+            type: itemIsInColonDelimitedList
+            item: P52_STATUS
+            list: PENDING_PAYMENT:PAYMENT_TO_VERIFY:CONFIRMED:PREPARING:IN_ROUTE
+        }    )
+
+    region payment (
+        name: Payment
+        type: staticContent
+        layout {
+            sequence: 30
+            parentRegion: @side
+            slot: subRegions
+        }
+        appearance {
+            template: @/standard
+            icon: fa-qrcode
+        }
+
+        serverSideCondition {
+            type: itemIsInColonDelimitedList
+            item: P52_STATUS
+            list: PENDING_PAYMENT:PAYMENT_TO_VERIFY
+        }    )
+
+    region delivery (
+        name: Delivery partner
+        type: staticContent
+        layout {
+            sequence: 25
+            parentRegion: @side
+            slot: subRegions
+        }
+        appearance {
+            template: @/standard
+            icon: fa-motorcycle
+        }
+
+        serverSideCondition {
+            type: itemIsInColonDelimitedList
+            item: P52_STATUS
+            list: CONFIRMED:PREPARING:IN_ROUTE
+        }    )
+
+    region more (
+        name: Receipt and feedback
+        type: staticContent
+        layout {
+            sequence: 45
+            parentRegion: @side
+            slot: subRegions
+        }
+        appearance {
+            template: @/standard
+            icon: fa-file-text-o
+        }
+
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P52_STATUS
+        }    )
+
+    region history (
+        name: History
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody: return ka_order_ui.timeline(to_number(:P52_ORDER_ID));
+        }
+        layout {
+            sequence: 40
+            parentRegion: @side
+            slot: subRegions
+        }
+        appearance {
+            template: @/standard
+            icon: fa-clock-o
+        }
+    )
+
+    region cancel (
+        name: Cancel order
+        type: staticContent
+        layout {
+            sequence: 50
+            parentRegion: @side
+            slot: subRegions
+        }
+        appearance {
+            template: @/collapsible
+            templateOptions: [
+                #DEFAULT#
+                is-collapsed
+            ]
+            icon: fa-ban
+        }
+
+        serverSideCondition {
+            type: itemIsInColonDelimitedList
+            item: P52_STATUS
+            list: PENDING_PAYMENT:PAYMENT_TO_VERIFY:CONFIRMED:PREPARING:IN_ROUTE
+        }    )
+
+    pageItem P52_ORDER_ID (
+        type: hidden
+        layout {
+            sequence: 1
+            region: @detail
+            slot: regionBody
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P52_STATUS (
+        type: hidden
+        layout {
+            sequence: 2
+            region: @detail
+            slot: regionBody
+        }
+        settings {
+            valueProtected: true
+        }
+    )
+
+    pageItem P52_PAY_STATUS (
+        type: hidden
+        layout {
+            sequence: 3
+            region: @detail
+            slot: regionBody
+        }
+        settings {
+            valueProtected: true
+        }
+    )
+
+    pageItem P52_PAY_MODE (
+        type: hidden
+        layout {
+            sequence: 4
+            region: @detail
+            slot: regionBody
+        }
+        settings {
+            valueProtected: true
+        }
+    )
+
+    pageItem P52_NEXT_LABEL (
+        type: hidden
+        layout {
+            sequence: 5
+            region: @detail
+            slot: regionBody
+        }
+        settings {
+            valueProtected: true
+        }
+    )
+
+    pageItem P52_WA_URL (
+        type: hidden
+        layout {
+            sequence: 6
+            region: @detail
+            slot: regionBody
+        }
+        settings {
+            valueProtected: false
+        }
+    )
+
+    pageItem P52_PAY_WA_URL (
+        type: hidden
+        layout {
+            sequence: 7
+            region: @detail
+            slot: regionBody
+        }
+        settings {
+            valueProtected: false
+        }
+    )
+
+    pageItem P52_UPI_LINK (
+        type: qrCode
+        label {
+            label: Scan to pay with any UPI app
+        }
+        layout {
+            sequence: 10
+            region: @payment
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+            cssClasses: ka-qr
+        }
+        qrCode {
+            size: medium
+        }
+        serverSideCondition {
+            type: item=value
+            item: P52_PAY_MODE
+            value: UPI
+        }
+    )
+
+    pageItem P52_UTR (
+        type: textField
+        label {
+            label: UTR / transaction ID from the customer
+        }
+        layout {
+            sequence: 40
+            region: @payment
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+            valuePlaceholder: 12-digit number from their UPI app
+        }
+        validation {
+            maxLength: 30
+        }
+        serverSideCondition {
+            type: expression
+            language: plsql
+            plsqlExpression: :P52_STATUS = 'PENDING_PAYMENT' and :P52_PAY_MODE = 'UPI'
+        }
+    )
+
+    pageItem P52_REF (
+        type: textField
+        label {
+            label: Payment reference (optional)
+        }
+        layout {
+            sequence: 60
+            region: @payment
+            slot: regionBody
+        }
+        validation {
+            maxLength: 40
+        }
+        serverSideCondition {
+            type: item=value
+            item: P52_PAY_MODE
+            value: RZP
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P52_CANCEL_REASON (
+        type: textField
+        label {
+            label: Reason (shown to the customer)
+        }
+        layout {
+            sequence: 10
+            region: @cancel
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+            valuePlaceholder: e.g. Customer asked to cancel
+        }
+        validation {
+            maxLength: 200
+        }
+    )
+
+    button advance (
+        buttonName: ADVANCE
+        label: &P52_NEXT_LABEL.
+        layout {
+            sequence: 10
+            region: @actions
+            slot: regionBody
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            icon: fa-arrow-right
+            hot: true
+            templateOptions: [
+                #DEFAULT#
+                t-Button--stretch
+            ]
+        }
+        behavior {
+            action: submitPage
+            showProcessing: true
+        }
+        serverSideCondition {
+            type: expression
+            language: plsql
+            plsqlExpression: :P52_NEXT_LABEL is not null
+        }
+    )
+
+    button cash (
+        buttonName: CASH
+        label: Cash collected
+        layout {
+            sequence: 20
+            region: @actions
+            slot: regionBody
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            icon: fa-money
+            templateOptions: [
+                #DEFAULT#
+                t-Button--stretch
+            ]
+        }
+        behavior {
+            action: submitPage
+            showProcessing: true
+        }
+        serverSideCondition {
+            type: itemIsInColonDelimitedList
+            item: P52_PAY_STATUS
+            list: COD_DUE
+        }
+    )
+
+    button message (
+        buttonName: MESSAGE
+        label: Message customer
+        layout {
+            sequence: 30
+            region: @actions
+            slot: regionBody
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            icon: fa-comments
+            cssClasses: ka-btn-wa
+            templateOptions: [
+                #DEFAULT#
+                t-Button--stretch
+            ]
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+        serverSideCondition {
+            type: expression
+            language: plsql
+            plsqlExpression: :P52_WA_URL is not null
+        }
+    )
+
+    button send-pay (
+        buttonName: SEND_PAY
+        label: Send payment request
+        layout {
+            sequence: 20
+            region: @payment
+            slot: regionBody
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            icon: fa-send
+            cssClasses: ka-btn-wa
+            templateOptions: [
+                #DEFAULT#
+                t-Button--stretch
+            ]
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+        serverSideCondition {
+            type: expression
+            language: plsql
+            plsqlExpression: :P52_STATUS = 'PENDING_PAYMENT' and :P52_PAY_WA_URL is not null
+        }
+    )
+
+    button submit-utr (
+        buttonName: SUBMIT_UTR
+        label: Customer has paid - check UTR
+        layout {
+            sequence: 50
+            region: @payment
+            slot: regionBody
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            icon: fa-check
+            templateOptions: [
+                #DEFAULT#
+                t-Button--stretch
+            ]
+        }
+        behavior {
+            action: submitPage
+            showProcessing: true
+        }
+        serverSideCondition {
+            type: expression
+            language: plsql
+            plsqlExpression: :P52_STATUS = 'PENDING_PAYMENT' and :P52_PAY_MODE = 'UPI'
+        }
+    )
+
+    button confirm-pay (
+        buttonName: CONFIRM_PAY
+        label: Payment received
+        layout {
+            sequence: 70
+            region: @payment
+            slot: regionBody
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            icon: fa-check-circle
+            hot: true
+            templateOptions: [
+                #DEFAULT#
+                t-Button--stretch
+            ]
+        }
+        behavior {
+            action: submitPage
+            showProcessing: true
+            requiresConfirmation: true
+        }
+        confirmation {
+            message: Only confirm after you see the money in your bank or UPI app. Confirm?
+            style: danger
+        }
+        serverSideCondition {
+            type: itemIsInColonDelimitedList
+            item: P52_STATUS
+            list: PENDING_PAYMENT:PAYMENT_TO_VERIFY
+        }
+    )
+
+    button reject-pay (
+        buttonName: REJECT_PAY
+        label: Payment not received
+        layout {
+            sequence: 80
+            region: @payment
+            slot: regionBody
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            icon: fa-undo
+            templateOptions: [
+                #DEFAULT#
+                t-Button--stretch
+            ]
+        }
+        behavior {
+            action: submitPage
+            showProcessing: true
+            requiresConfirmation: true
+        }
+        confirmation {
+            message: Send the order back to awaiting payment?
+            style: danger
+        }
+        serverSideCondition {
+            type: itemIsInColonDelimitedList
+            item: P52_STATUS
+            list: PAYMENT_TO_VERIFY
+        }
+    )
+
+    button cancel-order (
+        buttonName: CANCEL_ORDER
+        label: Cancel this order
+        layout {
+            sequence: 20
+            region: @cancel
+            slot: regionBody
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            icon: fa-ban
+            cssClasses: t-Button--danger
+            templateOptions: [
+                #DEFAULT#
+                t-Button--stretch
+            ]
+        }
+        behavior {
+            action: submitPage
+            showProcessing: true
+            requiresConfirmation: true
+        }
+        confirmation {
+            message: Cancel this order? Dishes go back on the menu, and a refund is created if it was paid.
+            style: danger
+        }
+    )
+
+    button back (
+        buttonName: BACK
+        label: Order board
+        layout {
+            sequence: 10
+            region: @head
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            icon: fa-arrow-left
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 50
+            }
+        }
+    )
+
+    dynamicAction open-chat (
+        name: open-chat
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @message
+        }
+
+        action run (
+            action: executeJsCode
+            settings {
+                jsCode: window.open(apex.item('P52_WA_URL').getValue(), '_blank', 'noopener');
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+
+    dynamicAction open-pay-chat (
+        name: open-pay-chat
+        execution {
+            sequence: 20
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @send-pay
+        }
+
+        action run (
+            action: executeJsCode
+            settings {
+                jsCode: window.open(apex.item('P52_PAY_WA_URL').getValue(), '_blank', 'noopener');
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+
+    pageItem P52_PARTNER_ID (
+        type: selectList
+        label {
+            label: Partner
+        }
+        layout {
+            sequence: 10
+            region: @delivery
+            slot: regionBody
+        }
+        lov {
+            type: sharedComponent
+            lov: @partners
+            displayNullValue: true
+            nullDisplayValue: Not assigned
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P52_PUBLIC_URL (
+        type: hidden
+        layout {
+            sequence: 8
+            region: @detail
+            slot: regionBody
+        }
+        settings {
+            valueProtected: false
+        }
+    )
+
+    pageItem P52_HAS_FB (
+        type: hidden
+        layout {
+            sequence: 9
+            region: @detail
+            slot: regionBody
+        }
+    )
+
+    pageItem P52_FEEDBACK_TXT (
+        type: displayOnly
+        label {
+            label: Customer rating
+        }
+        layout {
+            sequence: 10
+            region: @more
+            slot: regionBody
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P52_FEEDBACK_TXT
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    button receipt (
+        buttonName: RECEIPT
+        label: Receipt
+        layout {
+            sequence: 20
+            region: @more
+            slot: regionBody
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            icon: fa-print
+            templateOptions: [
+                #DEFAULT#
+                t-Button--stretch
+            ]
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 66
+                items: {
+                    P66_ORDER_ID: &P52_ORDER_ID.
+                }
+            }
+        }
+    )
+
+    button copy-link (
+        buttonName: COPY_LINK
+        label: Copy customer link
+        layout {
+            sequence: 30
+            region: @more
+            slot: regionBody
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            icon: fa-link
+            templateOptions: [
+                #DEFAULT#
+                t-Button--stretch
+            ]
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P52_PUBLIC_URL
+        }
+    )
+
+    button feedback (
+        buttonName: FEEDBACK
+        label: Record feedback
+        layout {
+            sequence: 40
+            region: @more
+            slot: regionBody
+        }
+        appearance {
+            buttonTemplate: @/text-with-icon
+            icon: fa-star-o
+            templateOptions: [
+                #DEFAULT#
+                t-Button--stretch
+            ]
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 74
+                items: {
+                    P74_ORDER_ID: &P52_ORDER_ID.
+                }
+                clearCache: 74
+            }
+        }
+        serverSideCondition {
+            type: expression
+            language: plsql
+            plsqlExpression: :P52_STATUS = 'DELIVERED' and :P52_HAS_FB = 'N'
+        }
+    )
+
+    dynamicAction assign-partner (
+        name: Assign partner
+        execution {
+            sequence: 30
+        }
+        when {
+            event: change
+            selectionType: items
+            items: P52_PARTNER_ID
+        }
+
+        action save (
+            action: executeServerSideCode
+            settings {
+                language: plsql
+                plsqlCode: ka_delivery.assign_order(to_number(:P52_ORDER_ID), to_number(:P52_PARTNER_ID));
+                itemsToSubmit: [
+                    P52_ORDER_ID
+                    P52_PARTNER_ID
+                ]
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+        action done (
+            action: executeJsCode
+            settings {
+                jsCode: apex.message.showPageSuccess(apex.item('P52_PARTNER_ID').getValue() ? 'Partner assigned.' : 'Partner removed.');
+            }
+            execution {
+                sequence: 20
+                fireOnInit: false
+            }
+        )
+    )
+
+    dynamicAction copy-link (
+        name: Copy customer link
+        execution {
+            sequence: 40
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @copy-link
+        }
+
+        action copy (
+            action: executeJsCode
+            settings {
+                jsCode: kitchenAI.copy('P52_PUBLIC_URL', 'Link copied. The customer can track the order, see the receipt and rate it.');
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+
+    dynamicAction feedback-saved (
+        name: Feedback saved
+        execution {
+            sequence: 50
+        }
+        when {
+            event: apexafterclosedialog
+            selectionType: button
+            button: @feedback
+        }
+
+        action reload (
+            action: executeJsCode
+            settings {
+                jsCode: window.location.reload();
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+    )
+
+    validation utr-given (
+        name: UTR entered
+        execution {
+            sequence: 10
+        }
+        validation {
+            type: itemIsNotNull
+            item: P52_UTR
+        }
+        error {
+            errorMessage: Enter the UTR the customer sent you.
+            associatedItem: @P52_UTR
+        }
+        serverSideCondition {
+            type: request=Value
+            value: SUBMIT_UTR
+        }
+    )
+
+    validation reason-given (
+        name: Cancel reason
+        execution {
+            sequence: 20
+        }
+        validation {
+            type: itemIsNotNull
+            item: P52_CANCEL_REASON
+        }
+        error {
+            errorMessage: Give a reason for cancelling.
+            associatedItem: @P52_CANCEL_REASON
+        }
+        serverSideCondition {
+            type: request=Value
+            value: CANCEL_ORDER
+        }
+    )
+
+    process load (
+        name: Load order state
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                declare
+                    l_token varchar2(64);
+                begin
+                    select status, pay_status, pay_mode, ka_order.next_action_label(status)
+                      into :P52_STATUS, :P52_PAY_STATUS, :P52_PAY_MODE, :P52_NEXT_LABEL
+                      from ka_v_orders
+                     where order_id = to_number(:P52_ORDER_ID);
+                    :P52_WA_URL := ka_order.wa_chat_url(to_number(:P52_ORDER_ID),
+                                   case when :P52_STATUS in ('PENDING_PAYMENT', 'PAYMENT_TO_VERIFY') then 'ORDER'
+                                        else :P52_STATUS end);
+                    :P52_PAY_WA_URL := case when :P52_STATUS = 'PENDING_PAYMENT'
+                                            then ka_order.wa_chat_url(to_number(:P52_ORDER_ID), 'ORDER') end;
+                    :P52_UPI_LINK := case when :P52_PAY_MODE = 'UPI' and :P52_STATUS = 'PENDING_PAYMENT'
+                                          then ka_order.upi_link(to_number(:P52_ORDER_ID)) end;
+                    select partner_id, public_token into :P52_PARTNER_ID, l_token
+                      from ka_v_orders where order_id = to_number(:P52_ORDER_ID);
+                    :P52_PUBLIC_URL := case when l_token is not null then ka_link.public_url('my-order', 'P65_T', l_token) end;
+                    select max(rpad(unistr('\2605'), rating, unistr('\2605')) || case when comments is not null then ' - ' || comments end),
+                           case when count(*) > 0 then 'Y' else 'N' end
+                      into :P52_FEEDBACK_TXT, :P52_HAS_FB
+                      from ka_v_feedback where order_id = to_number(:P52_ORDER_ID);
+                exception
+                    when no_data_found then
+                        :P52_STATUS := null;
+                        :P52_NEXT_LABEL := null;
+                        :P52_WA_URL := null;
+                        :P52_PAY_WA_URL := null;
+                end;
+                ```
+        }
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+    )
+
+    process advance (
+        name: Next step
+        type: executeCode
+        source {
+            plsqlCode: ka_order.advance(to_number(:P52_ORDER_ID));
+        }
+        execution {
+            sequence: 10
+            point: processing
+        }
+        successMessage {
+            successMessage: Order updated.
+        }
+        serverSideCondition {
+            type: request=Value
+            value: ADVANCE
+        }
+    )
+
+    process cash (
+        name: Cash collected
+        type: executeCode
+        source {
+            plsqlCode: ka_order.cash_collected(to_number(:P52_ORDER_ID));
+        }
+        execution {
+            sequence: 20
+            point: processing
+        }
+        successMessage {
+            successMessage: Cash marked as collected.
+        }
+        serverSideCondition {
+            type: request=Value
+            value: CASH
+        }
+    )
+
+    process submit-utr (
+        name: Record UTR
+        type: executeCode
+        source {
+            plsqlCode: ka_order.submit_utr(to_number(:P52_ORDER_ID), :P52_UTR);
+        }
+        execution {
+            sequence: 30
+            point: processing
+        }
+        successMessage {
+            successMessage: UTR saved. Check your bank or UPI app, then tap Payment received.
+        }
+        serverSideCondition {
+            type: request=Value
+            value: SUBMIT_UTR
+        }
+    )
+
+    process confirm-pay (
+        name: Confirm payment
+        type: executeCode
+        source {
+            plsqlCode: ka_order.confirm_payment(to_number(:P52_ORDER_ID), coalesce(:P52_REF, :P52_UTR));
+        }
+        execution {
+            sequence: 40
+            point: processing
+        }
+        successMessage {
+            successMessage: Payment confirmed. The order is in the kitchen queue.
+        }
+        serverSideCondition {
+            type: request=Value
+            value: CONFIRM_PAY
+        }
+    )
+
+    process reject-pay (
+        name: Reject payment
+        type: executeCode
+        source {
+            plsqlCode: ka_order.reject_payment(to_number(:P52_ORDER_ID), 'Not found in bank');
+        }
+        execution {
+            sequence: 50
+            point: processing
+        }
+        successMessage {
+            successMessage: Order is back to awaiting payment. Send the customer a reminder.
+        }
+        serverSideCondition {
+            type: request=Value
+            value: REJECT_PAY
+        }
+    )
+
+    process cancel-order (
+        name: Cancel order
+        type: executeCode
+        source {
+            plsqlCode: ka_order.cancel_order(to_number(:P52_ORDER_ID), :P52_CANCEL_REASON);
+        }
+        execution {
+            sequence: 60
+            point: processing
+        }
+        successMessage {
+            successMessage: Order cancelled.
+        }
+        serverSideCondition {
+            type: request=Value
+            value: CANCEL_ORDER
+        }
+    )
+
+    process clear-inputs (
+        name: Clear inputs
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                :P52_UTR := null;
+                :P52_REF := null;
+                :P52_CANCEL_REASON := null;
+                ```
+        }
+        execution {
+            sequence: 90
+            point: processing
+        }
+    )
+
+    branch stay (
+        name: Stay on order
+        execution {
+            sequence: 10
+            point: afterProcessing
+        }
+        behavior {
+            type: pageOrUrl
+            target: {
+                page: 52
+                items: {
+                    P52_ORDER_ID: &P52_ORDER_ID.
+                }
+            }
+        }
+    )
+)

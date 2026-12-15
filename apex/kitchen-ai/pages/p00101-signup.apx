@@ -1,0 +1,497 @@
+page 101 (
+    name: Start your kitchen
+    alias: SIGNUP
+    title: Start your kitchen
+    appearance {
+        pageTemplate: @/minimal-no-navigation
+        cssClasses: ka-public ka-signup
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+    }
+    security {
+        authentication: public
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+
+    region intro (
+        name: Intro
+        type: staticContent
+        source {
+            htmlCode:
+                ```html
+                <header class="ka-nav ka-nav--slim">
+                  <a class="ka-logo" href="f?p=&APP_ID.:100:&APP_SESSION."><span class="ka-logo__mark" aria-hidden="true">K</span><span class="ka-logo__text">Kitchen<b>AI</b></span></a>
+                  <div class="ka-nav__cta"><span class="ka-nav__hint">Have an account?</span><a class="ka-btn ka-btn--text" href="f?p=&APP_ID.:9999:&APP_SESSION.">Sign in</a></div>
+                </header>
+                <div class="ka-signup__head">
+                  <h1>Start your kitchen</h1>
+                  <p>Two minutes to set up. Your 14-day free trial starts right away.</p>
+                  <ul class="ka-ticks ka-ticks--center">
+                    <li><span class="fa fa-check" aria-hidden="true"></span>No card needed</li>
+                    <li><span class="fa fa-check" aria-hidden="true"></span>No commission</li>
+                    <li><span class="fa fa-check" aria-hidden="true"></span>Cancel any time</li>
+                  </ul>
+                </div>
+                ```
+        }
+        layout {
+            sequence: 5
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+
+    region kitchen (
+        name: 1. Your kitchen
+        type: staticContent
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Form--stretchInputs
+                t-Form--labelsAbove
+            ]
+        }
+    )
+
+    region you (
+        name: 2. You and your sign-in
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Form--stretchInputs
+                t-Form--labelsAbove
+            ]
+        }
+    )
+
+    region plan (
+        name: 3. Choose a plan
+        type: staticContent
+        layout {
+            sequence: 30
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Form--stretchInputs
+                t-Form--labelsAbove
+            ]
+        }
+    )
+
+    region actions (
+        name: Create
+        type: staticContent
+        layout {
+            sequence: 40
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+            cssClasses: ka-signup__actions
+        }
+    )
+
+    pageItem P101_KITCHEN_NAME (
+        type: textField
+        label {
+            label: Kitchen name
+        }
+        layout {
+            sequence: 10
+            region: @kitchen
+            slot: regionBody
+        }
+        validation {
+            valueRequired: true
+        }
+        appearance {
+            template: @/optional-above
+            valuePlaceholder: e.g. Annapurna Home Kitchen
+        }
+    )
+
+    pageItem P101_FSSAI (
+        type: textField
+        label {
+            label: FSSAI licence or registration no.
+        }
+        layout {
+            sequence: 20
+            region: @kitchen
+            slot: regionBody
+        }
+        validation {
+            valueRequired: true
+        }
+        appearance {
+            template: @/optional-above
+            valuePlaceholder: 14 digits
+        }
+    )
+
+    pageItem P101_GSTIN (
+        type: textField
+        label {
+            label: GSTIN (optional)
+        }
+        layout {
+            sequence: 30
+            region: @kitchen
+            slot: regionBody
+            startNewRow: false
+        }
+        settings {
+            textCase: upper
+        }
+        appearance {
+            template: @/optional-above
+            valuePlaceholder: Only if registered
+        }
+    )
+
+    pageItem P101_ADDRESS (
+        type: textField
+        label {
+            label: Kitchen address
+        }
+        layout {
+            sequence: 40
+            region: @kitchen
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+            valuePlaceholder: Flat, building, street, area
+        }
+    )
+
+    pageItem P101_CITY (
+        type: textField
+        label {
+            label: City
+        }
+        layout {
+            sequence: 50
+            region: @kitchen
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+            valuePlaceholder: e.g. Pune
+        }
+    )
+
+    pageItem P101_PINCODE (
+        type: textField
+        label {
+            label: PIN code
+        }
+        layout {
+            sequence: 60
+            region: @kitchen
+            slot: regionBody
+            startNewRow: false
+        }
+        appearance {
+            template: @/optional-above
+            valuePlaceholder: 6 digits
+        }
+    )
+
+    pageItem P101_OWNER_NAME (
+        type: textField
+        label {
+            label: Your name
+        }
+        layout {
+            sequence: 10
+            region: @you
+            slot: regionBody
+        }
+        validation {
+            valueRequired: true
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P101_MOBILE (
+        type: textField
+        label {
+            label: Mobile number
+        }
+        layout {
+            sequence: 20
+            region: @you
+            slot: regionBody
+            startNewRow: false
+        }
+        validation {
+            valueRequired: true
+        }
+        settings {
+            subtype: phone
+        }
+        appearance {
+            template: @/optional-above
+            valuePlaceholder: 10-digit mobile
+        }
+    )
+
+    pageItem P101_EMAIL (
+        type: textField
+        label {
+            label: Email
+        }
+        layout {
+            sequence: 30
+            region: @you
+            slot: regionBody
+        }
+        validation {
+            valueRequired: true
+        }
+        settings {
+            subtype: email
+        }
+        appearance {
+            template: @/optional-above
+            valuePlaceholder: You sign in with this
+        }
+    )
+
+    pageItem P101_PASSWORD (
+        type: password
+        label {
+            label: Password
+        }
+        layout {
+            sequence: 40
+            region: @you
+            slot: regionBody
+        }
+        validation {
+            valueRequired: true
+        }
+        settings {
+            submitWhenEnterPressed: false
+        }
+        appearance {
+            template: @/optional-above
+            valuePlaceholder: 8+ characters, a letter and a number
+        }
+    )
+
+    pageItem P101_PASSWORD2 (
+        type: password
+        label {
+            label: Confirm password
+        }
+        layout {
+            sequence: 50
+            region: @you
+            slot: regionBody
+            startNewRow: false
+        }
+        validation {
+            valueRequired: true
+        }
+        settings {
+            submitWhenEnterPressed: false
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P101_WEBSITE (
+        type: textField
+        label {
+            label: Website
+        }
+        layout {
+            sequence: 60
+            region: @you
+            slot: regionBody
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P101_PLAN (
+        type: radioGroup
+        label {
+            label: Plan
+        }
+        layout {
+            sequence: 10
+            region: @plan
+            slot: regionBody
+        }
+        validation {
+            valueRequired: true
+        }
+        lov {
+            type: sharedComponent
+            lov: @plans-public
+            displayNullValue: false
+        }
+        default {
+            type: static
+            staticValue: STARTER
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    pageItem P101_AGREE (
+        type: switch
+        label {
+            label: I agree to the Terms of Service and Privacy Policy
+        }
+        layout {
+            sequence: 10
+            region: @actions
+            slot: regionBody
+        }
+        default {
+            type: static
+            staticValue: N
+        }
+        appearance {
+            template: @/optional-above
+        }
+    )
+
+    button signup (
+        buttonName: SIGNUP
+        label: Create my kitchen
+        layout {
+            sequence: 20
+            region: @actions
+            slot: regionBody
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+        }
+        behavior {
+            action: submitPage
+            showProcessing: true
+        }
+    )
+
+    region legal (
+        name: Legal
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody: 
+                ```plsql
+                return '<p class="ka-center ka-signup__legal">Read the ' || '<a href="' || apex_page.get_url(p_page => 103) || '">Terms of Service</a> and '
+                    || '<a href="' || apex_page.get_url(p_page => 102) || '">Privacy Policy</a>. Already have an account? '
+                    || '<a href="' || apex_page.get_url(p_page => 9999) || '">Sign in</a></p>';
+                ```
+        }
+        layout {
+            sequence: 90
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+        advanced {
+            htmlDomId: legal
+        }
+    )
+    validation passwords (
+        name: Passwords match
+        execution {
+            sequence: 10
+        }
+        validation {
+            type: expression
+            language: plsql
+            plsqlExpression: :P101_PASSWORD = :P101_PASSWORD2
+        }
+        error {
+            errorMessage: The two passwords do not match.
+            associatedItem: @P101_PASSWORD2
+        }
+    )
+
+    validation agree (
+        name: Agreed to terms
+        execution {
+            sequence: 20
+        }
+        validation {
+            type: expression
+            language: plsql
+            plsqlExpression: :P101_AGREE = 'Y'
+        }
+        error {
+            errorMessage: Please accept the terms to continue.
+            associatedItem: @P101_AGREE
+        }
+    )
+
+    process signup (
+        name: Create kitchen and sign in
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                declare
+                    l_kitchen number;
+                begin
+                    if :P101_WEBSITE is not null then
+                        return;   -- bots fill the hidden field
+                    end if;
+                    l_kitchen := ka_saas.signup(
+                        p_kitchen_name => :P101_KITCHEN_NAME,
+                        p_owner_name   => :P101_OWNER_NAME,
+                        p_mobile       => :P101_MOBILE,
+                        p_email        => :P101_EMAIL,
+                        p_address      => :P101_ADDRESS,
+                        p_city         => :P101_CITY,
+                        p_pincode      => :P101_PINCODE,
+                        p_fssai        => :P101_FSSAI,
+                        p_gstin        => :P101_GSTIN,
+                        p_plan_code    => :P101_PLAN,
+                        p_password     => :P101_PASSWORD);
+                    apex_authentication.login(p_username => lower(trim(:P101_EMAIL)), p_password => :P101_PASSWORD);
+                end;
+                ```
+        }
+        execution {
+            sequence: 10
+            point: processing
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: SIGNUP
+        }
+    )
+)

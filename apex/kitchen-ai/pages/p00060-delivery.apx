@@ -1,0 +1,110 @@
+page 60 (
+    name: Delivery Partner
+    alias: DELIVERY
+    title: My deliveries
+    appearance {
+        pageTemplate: @/minimal-no-navigation
+        cssClasses: ka-public
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+        warnOnUnsavedChanges: false
+    }
+    javaScript {
+        executeWhenPageLoads: kitchenAI.actInit('dp', 'ACT', { refresh: 120 });
+    }
+    security {
+        authentication: public
+        pageAccessProtection: unrestricted
+        formAutoComplete: false
+    }
+
+    region ctx (
+        name: Link
+        type: staticContent
+        layout {
+            sequence: 1
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+    )
+
+    region dp (
+        name: Deliveries
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody:
+                ```plsql
+begin
+    return ka_delivery.partner_page(:P60_T);
+exception
+    when others then
+        return '<div class="ka-empty"><span class="fa fa-link" aria-hidden="true"></span><p>'
+            || apex_escape.html(case when sqlcode between -20999 and -20000 then regexp_replace(sqlerrm, '^ORA-20[0-9]{3}: ')
+                                     else 'Something went wrong. Please try again in a minute.' end) || '</p></div>';
+end;
+                ```
+        }
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes
+        }
+        advanced {
+            htmlDomId: dp
+        }
+    )
+
+    pageItem P60_T (
+        type: hidden
+        layout {
+            sequence: 10
+            region: @ctx
+            slot: regionBody
+        }
+        security {
+            sessionStateProtection: unrestricted
+        }
+    )
+
+    process act (
+        name: ACT
+        type: executeCode
+        source {
+            plsqlCode:
+                ```plsql
+                declare
+                    l_act varchar2(30)  := apex_application.g_x01;
+                    l_id  number        := to_number(apex_application.g_x02);
+                    l_msg varchar2(200);
+
+                begin
+                    ka_delivery.partner_action(:P60_T, l_id, l_act);
+                    l_msg := case l_act when 'PICKED' then 'Marked as picked up.'
+                                        when 'DELIVERED' then 'Marked as delivered.'
+                                        when 'CASH' then 'Cash collected.' end;
+                    apex_json.open_object;
+                    apex_json.write('message', l_msg);
+                    apex_json.close_object;
+                exception
+                    when others then
+                        rollback;
+                        apex_json.open_object;
+                        apex_json.write('error', case when sqlcode between -20999 and -20000
+                                                      then regexp_replace(sqlerrm, '^ORA-20[0-9]{3}: ')
+                                                      else 'Something went wrong. Please refresh and try again.' end);
+                        apex_json.close_object;
+                end;
+                ```
+        }
+        execution {
+            sequence: 10
+            point: ajaxCallback
+        }
+    )
+)
